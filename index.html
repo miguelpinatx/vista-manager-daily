@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Check">
+<meta name="theme-color" content="#1f6b4a">
+<title>Vista Daily Manager Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout: one-column shift clipboard — sticky header, handoff-in card, checklist cards, handoff-out card */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --sunk:#e8ece6; --fg:#18201b; --muted:#5b665e; --line:#d5dcd3;
+  --accent:#1f6b4a; --accent-fg:#ffffff; --accent-soft:#dcefe4;
+  --ok:#2c8a4e; --fix:#c43d2f; --warn:#c9a227; --na:#7a847c; --note:#fff6d6; --note-line:#e8d48a;
+  --display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
+  --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
+  --ok:#4fbf86; --fix:#e2604f; --warn:#dcbb45; --na:#8c978f; --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
+  --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
+  --ok:#4fbf86; --fix:#e2604f; --warn:#dcbb45; --na:#8c978f; --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.top-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand h1{font-size:20px;line-height:1.1}
+.brand span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px;flex-shrink:0}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:6px;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px;border-bottom:2px solid transparent;font-weight:600;font-family:var(--display);font-size:16px;letter-spacing:.02em}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.progress{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.pill{font-weight:700;font-family:var(--display);font-size:14px;padding:1px 8px;border-radius:99px}
+.pill.ok{background:var(--accent-soft);color:var(--ok)} .pill.fix{background:var(--sunk);color:var(--fix)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+input[type=text],input[type=date],input[type=number],textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 11px}
+textarea{resize:vertical;min-height:64px}
+.shift-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shift-pick button{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:10px;text-align:left}
+.shift-pick button b{display:block;font-family:var(--display);font-size:19px}
+.shift-pick button span{font-size:12.5px;color:var(--muted)}
+.shift-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+
+/* handoff in */
+.handin{background:var(--note);border:1px solid var(--note-line)}
+.handin h2{font-size:21px}
+.handin .meta{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.hn{display:grid;gap:8px}
+.hn-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;font-size:14.5px}
+@media (max-width:480px){.hn-row{grid-template-columns:1fr;gap:2px}}
+.hn-row b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-top:2px}
+.hn-row span{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+.fixlist{margin:4px 0 0;padding-left:18px}
+.fixlist li{margin:2px 0}
+.ack{margin-top:14px;padding-top:12px;border-top:1px dashed var(--note-line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ack input{flex:1;min-width:160px}
+.ack-done{font-weight:600;color:var(--ok)}
+.empty{color:var(--muted);font-size:14px}
+
+/* checklist */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sec-head h2{font-size:21px;line-height:1.15}
+.sec-head span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.q{padding:13px 0;border-top:1px solid var(--line)}
+.q:first-of-type{margin-top:10px}
+.q-text{font-size:15px}
+.q-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ans{display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:9px}
+.abtn{height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-weight:700;font-size:15px}
+.abtn[aria-pressed="true"][data-v="ok"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.abtn[aria-pressed="true"][data-v="fix"]{background:var(--fix);border-color:var(--fix);color:#fff}
+.abtn[aria-pressed="true"][data-v="na"]{background:var(--na);border-color:var(--na);color:#fff}
+.fixnote{margin-top:8px}
+.fixnote textarea{min-height:54px;border-color:var(--fix)}
+.temps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.temp{border:1px solid var(--line);border-radius:10px;padding:10px}
+.temp label{display:block;font-size:13px;font-weight:600}
+.temp small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.temp .in{display:flex;align-items:center;gap:6px}
+.temp input{font-family:var(--display);font-size:20px;font-weight:700;padding:6px 8px;font-variant-numeric:tabular-nums}
+.temp .unit{color:var(--muted);font-weight:600}
+.temp.bad{border-color:var(--fix);background:color-mix(in srgb,var(--fix) 8%,transparent)}
+.temp.good{border-color:var(--ok)}
+.temp .flag{font-size:12px;color:var(--fix);font-weight:600;margin-top:5px}
+
+/* handoff out */
+.handout h2{font-size:21px}
+.handout .hint{font-size:13.5px;color:var(--muted);margin:2px 0 12px}
+.fields{display:grid;gap:12px}
+.auto-fix{background:var(--sunk);border-radius:9px;padding:10px 12px;font-size:13.5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:9px;padding:11px 16px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.danger{color:var(--fix)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:13.5px;margin-top:10px;min-height:1.2em}
+.status.ok{color:var(--ok)} .status.err{color:var(--fix)}
+.confirm{margin-top:10px;padding:12px;border-radius:9px;background:var(--sunk);font-size:14px}
+.done-banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:14.5px}
+.done-banner b{font-family:var(--display);font-size:18px;display:block}
+
+/* history */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.toolbar select{flex:1;min-width:150px}
+.day{margin-top:16px}
+.day h3{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;text-align:left;color:var(--fg);width:100%;margin-top:8px}
+.hrow .sh{font-family:var(--display);font-weight:700;font-size:17px;background:var(--sunk);border-radius:8px;height:40px;display:grid;place-items:center}
+.hrow h4{margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.hrow .score{text-align:right;font-variant-numeric:tabular-nums}
+.hrow .score b{font-family:var(--display);font-size:20px;display:block;line-height:1}
+.hrow .score small{font-size:11.5px;color:var(--muted)}
+.det-q{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.det-q em{display:block;font-style:normal;color:var(--muted)}
+.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center;color:#fff;height:fit-content}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div class="brand"><h1 id="t-title">Daily Manager Check</h1><span id="t-sub">Vista Markets · Shift handoff</span></div>
+      <div class="seg" role="group" aria-label="Language"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-es" aria-pressed="false">ES</button></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-form" aria-selected="true">Today's shift</button>
+      <button role="tab" id="tab-hist" aria-selected="false">History</button>
+    </div>
+    <div class="progress" id="prog"><div class="bar"><i id="prog-bar"></i></div><span id="prog-txt">0 / 0</span><span class="pill ok" id="prog-ok">0 OK</span><span class="pill fix" id="prog-fix">0 Fix</span></div>
+  </header>
+
+  <main id="view-form">
+    <section class="card">
+      <div class="grid2">
+        <div><label class="label" for="f-store" id="l-store">Store</label>
+          <select id="f-store"><option value="">—</option></select></div>
+        <div><label class="label" for="f-date" id="l-date">Date</label><input type="date" id="f-date"></div>
+      </div>
+      <div style="margin-top:12px"><span class="label" id="l-shift">Shift</span>
+        <div class="shift-pick">
+          <button id="sh-AM" aria-pressed="false"><b id="l-am">Morning</b><span id="l-am-sub">Opening → handoff at mid-day</span></button>
+          <button id="sh-PM" aria-pressed="false"><b id="l-pm">Afternoon</b><span id="l-pm-sub">Mid-day → closing</span></button>
+        </div>
+      </div>
+      <div style="margin-top:12px"><label class="label" for="f-manager" id="l-manager">Manager on shift</label><input type="text" id="f-manager" autocomplete="name"></div>
+    </section>
+
+    <div id="gate" class="card empty" hidden></div>
+
+    <div id="shift-body" hidden>
+      <section class="card handin" id="handin"></section>
+      <div id="already" hidden></div>
+      <div id="checklist"></div>
+      <section class="card handout" id="handout"></section>
+    </div>
+  </main>
+
+  <main id="view-hist" hidden>
+    <div class="toolbar">
+      <select id="h-store"></select>
+      <button class="btn" id="h-refresh">Refresh</button>
+    </div>
+    <div id="h-list"><p class="empty">Loading…</p></div>
+    <section class="card" id="h-detail" hidden></section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ===== SETTINGS ===== */
+const CONFIG = {
+  SUPABASE_URL: "https://uplaxcwnhicggztytppt.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbGF4Y3duaGljZ2d6dHl0cHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjg3NjgsImV4cCI6MjEwODcwNDc2OH0.xECvTE9mgOKyN_lQhG1o1J-FMr9lfMypaOquCezhTtE",
+  TABLE: "daily_checks"
+};
+const STORES = ["Alameda","Central","Doniphan","Horizon","Montana","Piedras","Urban"];
+/* ==================== */
+const SB_READY = /^https:\/\//.test(CONFIG.SUPABASE_URL) && !/PASTE_/.test(CONFIG.SUPABASE_ANON_KEY) && window.supabase;
+const sb = SB_READY ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+
+/* Temperature checks: key, labels, rule */
+const TEMPS = {
+  cooler: {en:"Walk-in cooler",es:"Cámara fría",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
+  case:   {en:"Deli display case",es:"Vitrina de deli",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
+  freezer:{en:"Walk-in freezer",es:"Congelador",rule:"−10°F or colder",rules:"−10°F o menos",ok:v=>v<=-10},
+  hot:    {en:"Hot case / bain-marie",es:"Vitrina caliente / baño maría",rule:"140–150°F",ok:v=>v>=135},
+  reheat: {en:"Reheated item (internal)",es:"Producto recalentado (interno)",rule:"167°F for 15 sec",rules:"167°F por 15 seg",ok:v=>v>=167}
+};
+
+/* Checklists — built from the Quality & Food Safety audit (audit question numbers in "ref") */
+const LISTS = {
+  AM: [
+    {en:"Receiving & storage",es:"Recepción y almacenamiento",temps:["cooler","freezer"],items:[
+      {id:"am1",ref:"1, 9",en:"Receiving area is clean, clear of clutter, and free of pests.",es:"El área de recepción está limpia, despejada y libre de plagas."},
+      {id:"am2",ref:"2–5, 7",en:"Today's deliveries checked: quantities, temperatures, dates and labels. Damages or shortages reported.",es:"Entregas de hoy revisadas: cantidades, temperaturas, fechas y etiquetas. Daños o faltantes reportados."},
+      {id:"am3",ref:"6, 8, 12, 13",en:"Product put away in its assigned spot, off the floor, rotated FIFO.",es:"Producto guardado en su lugar asignado, fuera del piso y rotado PEPS (FIFO)."},
+      {id:"am4",ref:"16, 17",en:"Everything in coolers is labeled and dated. Rejected product is marked and set apart.",es:"Todo en las cámaras está etiquetado y fechado. El producto rechazado está marcado y separado."},
+      {id:"am5",ref:"18",en:"Storage areas are free of personal items and things that don't belong.",es:"Las áreas de almacenamiento no tienen artículos personales ni cosas fuera de lugar."}
+    ]},
+    {en:"Product quality",es:"Calidad del producto",temps:["case","hot"],items:[
+      {id:"am6",ref:"20",en:"Nothing on the floor is past its shelf life.",es:"Ningún producto en piso está fuera de su vida de anaquel."},
+      {id:"am7",ref:"19, 23",en:"Product looks, smells and tastes right. No spoilage or foreign material.",es:"El producto tiene buen aspecto, olor y sabor. Sin descomposición ni materia extraña."},
+      {id:"am8",ref:"21, 22",en:"Hot case checked. Anything under 135°F was reheated or pulled, and written down.",es:"Vitrina caliente revisada. Todo lo que estaba bajo 135°F se recalentó o retiró, y se anotó."}
+    ]},
+    {en:"Food prep",es:"Preparación de alimentos",items:[
+      {id:"am9",ref:"25",en:"Product is thawing only in the cooler.",es:"El producto se descongela solo en refrigeración."},
+      {id:"am10",ref:"26, 28",en:"Raw and ready-to-eat foods are kept apart. Allergens are separated.",es:"Crudos y listos para comer separados. Alérgenos separados."},
+      {id:"am11",ref:"27",en:"Utensils, containers and equipment are clean and working.",es:"Utensilios, recipientes y equipo limpios y funcionando."},
+      {id:"am12",ref:"35, 37",en:"3-compartment sink set up (wash, rinse, sanitize) and sanitizer buckets ready for cloths.",es:"Tarja de 3 compartimentos lista (lavar, enjuagar, desinfectar) y cubetas con desinfectante para trapos."}
+    ]},
+    {en:"People & safety",es:"Personal y seguridad",items:[
+      {id:"am13",ref:"39, 40",en:"Staff: hands washed, hairnets on, no jewelry, clean uniforms, no eating or gum in prep areas.",es:"Personal: manos lavadas, redes puestas, sin joyería, uniformes limpios, sin comer ni chicle en áreas de preparación."},
+      {id:"am14",ref:"42",en:"Walkways are clear. No wet floors, boxes or other hazards.",es:"Pasillos despejados. Sin pisos mojados, cajas u otros peligros."},
+      {id:"am15",ref:"34",en:"Restrooms are clean and stocked.",es:"Baños limpios y surtidos."},
+      {id:"am16",ref:"48",en:"Opening huddle held: today's customer service focus shared.",es:"Junta de apertura hecha: se compartió el enfoque de servicio al cliente de hoy."}
+    ]},
+    {en:"Orders & paperwork",es:"Pedidos y registros",items:[
+      {id:"am17",ref:"44",en:"Commissary (EPPF) order sent before 12:00 p.m. Shortages communicated.",es:"Pedido al Comisariato (EPPF) enviado antes de las 12:00 p.m. Faltantes comunicados."},
+      {id:"am18",ref:"43",en:"EPPF inventory counted and recorded (Monday & Thursday; N/A other days).",es:"Inventario de EPPF contado y registrado (lunes y jueves; N/A otros días)."}
+    ]}
+  ],
+  PM: [
+    {en:"Temperatures & quality",es:"Temperaturas y calidad",temps:["cooler","case","freezer","hot","reheat"],items:[
+      {id:"pm1",ref:"21, 22",en:"Hot case checked. Anything under 135°F was reheated or pulled, and written down.",es:"Vitrina caliente revisada. Todo lo que estaba bajo 135°F se recalentó o retiró, y se anotó."},
+      {id:"pm2",ref:"29",en:"Reheated food reaches 167°F inside for 15 seconds.",es:"La comida recalentada llega a 167°F por dentro durante 15 segundos."},
+      {id:"pm3",ref:"20, 24",en:"Nothing past shelf life. Product is looked over before it's served.",es:"Nada fuera de vida de anaquel. El producto se revisa antes de servirse."},
+      {id:"pm4",ref:"12, 16",en:"Afternoon restocks are rotated FIFO and labeled with dates.",es:"Los surtidos de la tarde están rotados PEPS (FIFO) y etiquetados con fecha."}
+    ]},
+    {en:"Closing the deli",es:"Cierre del deli",items:[
+      {id:"pm5",ref:"31, 16",en:"Food saved for tomorrow was cooled quickly, covered, labeled and dated.",es:"La comida guardada para mañana se enfrió rápido, se tapó, etiquetó y fechó."},
+      {id:"pm6",ref:"30",en:"Service station and counter cleaned.",es:"Estación de servicio y mostrador limpios."},
+      {id:"pm7",ref:"32",en:"Tables, prep areas and equipment cleaned and sanitized.",es:"Mesas, áreas de preparación y equipo limpios y desinfectados."},
+      {id:"pm8",ref:"33",en:"Floors, walls and drains clean, no food debris.",es:"Pisos, paredes y coladeras limpios, sin residuos de comida."},
+      {id:"pm9",ref:"14, 15",en:"Coolers and freezers are clean inside.",es:"Cámaras frías y congeladores limpios por dentro."}
+    ]},
+    {en:"Chemicals & trash",es:"Químicos y basura",items:[
+      {id:"pm10",ref:"36",en:"Chemicals are labeled and stored away from food.",es:"Químicos etiquetados y guardados lejos de la comida."},
+      {id:"pm11",ref:"38",en:"All trash taken out before close.",es:"Toda la basura sacada antes del cierre."},
+      {id:"pm12",ref:"34",en:"Restrooms are clean and stocked.",es:"Baños limpios y surtidos."}
+    ]},
+    {en:"People & paperwork",es:"Personal y registros",items:[
+      {id:"pm13",ref:"39, 40",en:"Staff: hands washed, hairnets on, no jewelry, clean uniforms, no eating or gum in prep areas.",es:"Personal: manos lavadas, redes puestas, sin joyería, uniformes limpios, sin comer ni chicle en áreas de preparación."},
+      {id:"pm14",ref:"42",en:"Walkways are clear. No wet floors, boxes or other hazards.",es:"Pasillos despejados. Sin pisos mojados, cajas u otros peligros."},
+      {id:"pm15",ref:"46",en:"Cleaning log filled in with date, time and name.",es:"Bitácora de limpieza llenada con fecha, hora y nombre."},
+      {id:"pm16",ref:"45",en:"Waste scanned today. Returns and customer complaints written down.",es:"Merma escaneada hoy. Devoluciones y quejas de clientes anotadas."}
+    ]}
+  ]
+};
+const HANDOFF = [
+  {k:"staff",en:"Callouts & staffing",es:"Faltas y personal",ph_en:"Who called out, who's covering, who's leaving early",ph_es:"Quién faltó, quién cubre, quién sale temprano"},
+  {k:"orders",en:"Deliveries & orders",es:"Entregas y pedidos",ph_en:"Deliveries still coming, orders pending, shortages",ph_es:"Entregas pendientes, pedidos por llegar, faltantes"},
+  {k:"issues",en:"Problems & equipment",es:"Problemas y equipo",ph_en:"Broken equipment, repairs called in, customer issues",ph_es:"Equipo descompuesto, reparaciones reportadas, problemas con clientes"},
+  {k:"todo",en:"To finish next shift",es:"Para terminar el siguiente turno",ph_en:"Tasks the next manager needs to finish",ph_es:"Tareas que el siguiente gerente debe terminar"},
+  {k:"other",en:"Other notes",es:"Otras notas",ph_en:"Anything else they should know",ph_es:"Cualquier otra cosa que deban saber"}
+];
+const T = {
+  en:{title:"Daily Manager Check",sub:"Vista Markets · Shift handoff",tabForm:"Today's shift",tabHist:"History",store:"Store",date:"Date",shift:"Shift",am:"Morning",amSub:"Opening → handoff at mid-day",pm:"Afternoon",pmSub:"Mid-day → closing",manager:"Manager on shift",
+    gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",by:"by",submittedAt:"submitted",
+    fixesLeft:"Marked Fix",received:"Received",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
+    ok:"OK",fix:"Fix",na:"N/A",fixNote:"What's wrong and what was done?",auditRef:"Audit #",
+    temps:"Temperatures",outRange:"Out of range. Correct it and note it in a Fix item.",
+    handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Write what the next manager needs to know. Items marked Fix are added for them automatically.",autoFix:"Will be passed on as Fix:",
+    submit:"Submit shift",copy:"Copy summary",clear:"Clear this shift",clearQ:"Clear every answer for this shift?",clearYes:"Clear",keep:"Keep",
+    needAll:n=>`${n} item${n===1?"":"s"} still need an answer.`,needMgr:"Type the manager's name.",needFixNote:"Add a note to every item marked Fix.",saving:"Submitting…",saved:"Shift submitted. The next manager will see your handoff.",dup:"This shift was already submitted for this store and date.",saveErr:"Couldn't submit: ",noDb:"The form isn't connected to the database. Use Copy summary for now.",copied:"Summary copied.",copyErr:"Copy blocked. Select the text below and copy it.",
+    doneTitle:"This shift is already submitted",doneBody:(m,t)=>`Submitted by ${m||"—"} at ${t}. To make changes, contact the office.`,
+    allStores:"All stores",refresh:"Refresh",loading:"Loading…",noHist:"No shifts submitted yet for this store.",histOff:"History isn't connected.",back:"← Back",notReceived:"Not received yet",okPct:"OK",
+    handoff:"Handoff",checks:"Checks",tempsH:"Temperatures"},
+  es:{title:"Revisión Diaria del Gerente",sub:"Vista Markets · Entrega de turno",tabForm:"Turno de hoy",tabHist:"Historial",store:"Tienda",date:"Fecha",shift:"Turno",am:"Mañana",amSub:"Apertura → entrega a mediodía",pm:"Tarde",pmSub:"Mediodía → cierre",manager:"Gerente en turno",
+    gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",by:"por",submittedAt:"enviado",
+    fixesLeft:"Marcado para corregir",received:"Recibido",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
+    ok:"OK",fix:"Corregir",na:"N/A",fixNote:"¿Qué está mal y qué se hizo?",auditRef:"Auditoría #",
+    temps:"Temperaturas",outRange:"Fuera de rango. Corrígelo y anótalo en un punto marcado Corregir.",
+    handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Escribe lo que el siguiente gerente necesita saber. Los puntos marcados Corregir se le pasan automáticamente.",autoFix:"Se pasará como Corregir:",
+    submit:"Enviar turno",copy:"Copiar resumen",clear:"Borrar este turno",clearQ:"¿Borrar todas las respuestas de este turno?",clearYes:"Borrar",keep:"Conservar",
+    needAll:n=>`Faltan ${n} punto${n===1?"":"s"} por contestar.`,needMgr:"Escribe el nombre del gerente.",needFixNote:"Agrega una nota a cada punto marcado Corregir.",saving:"Enviando…",saved:"Turno enviado. El siguiente gerente verá tu entrega.",dup:"Este turno ya se envió para esta tienda y fecha.",saveErr:"No se pudo enviar: ",noDb:"El formulario no está conectado a la base de datos. Usa Copiar resumen por ahora.",copied:"Resumen copiado.",copyErr:"No se pudo copiar. Selecciona el texto de abajo y cópialo.",
+    doneTitle:"Este turno ya fue enviado",doneBody:(m,t)=>`Enviado por ${m||"—"} a las ${t}. Para hacer cambios, contacta a la oficina.`,
+    allStores:"Todas las tiendas",refresh:"Actualizar",loading:"Cargando…",noHist:"Aún no hay turnos enviados para esta tienda.",histOff:"El historial no está conectado.",back:"← Volver",notReceived:"Aún no recibido",okPct:"OK",
+    handoff:"Entrega",checks:"Revisión",tempsH:"Temperaturas"}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const todayStr = () => { const d=new Date(); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const prevDay = s => { const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); };
+const fmtTime = iso => { try{ return new Date(iso).toLocaleTimeString(lang==="es"?"es-MX":"en-US",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
+const fmtDay = s => { try{ return new Date(s+"T12:00:00").toLocaleDateString(lang==="es"?"es-MX":"en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(e){ return s; } };
+const store = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
+
+let lang = store.get("dmc-lang")==="es" ? "es" : "en";
+let ctx = { store: store.get("dmc-store")||"", date: todayStr(), shift: "" };
+let st = blank();
+let prevRec = null, curRec = null;
+function blank(){ return {manager:"",ans:{},notes:{},temps:{},hand:{}}; }
+const draftKey = () => `dmc-draft:${ctx.store}:${ctx.date}:${ctx.shift}`;
+function loadDraft(){ st=blank(); const d=store.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); }catch(e){} } }
+let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>store.set(draftKey(),JSON.stringify(st)),250); }
+const allItems = sh => LISTS[sh].flatMap(s=>s.items);
+const findItem = id => [...LISTS.AM,...LISTS.PM].flatMap(s=>s.items).find(i=>i.id===id);
+
+/* ---------- header / text ---------- */
+function applyText(){
+  const t=T[lang]; document.documentElement.lang=lang;
+  const set=(id,v)=>{ const e=$(id); if(e) e.textContent=v; };
+  set("t-title",t.title); set("t-sub",t.sub); set("tab-form",t.tabForm); set("tab-hist",t.tabHist);
+  set("l-store",t.store); set("l-date",t.date); set("l-shift",t.shift); set("l-am",t.am); set("l-am-sub",t.amSub); set("l-pm",t.pm); set("l-pm-sub",t.pmSub); set("l-manager",t.manager);
+  set("h-refresh",t.refresh);
+  $("lang-en").setAttribute("aria-pressed",lang==="en"); $("lang-es").setAttribute("aria-pressed",lang==="es");
+  fillStoreSelects();
+}
+function fillStoreSelects(){
+  $("f-store").innerHTML=`<option value="">—</option>`+STORES.map(s=>`<option ${s===ctx.store?"selected":""}>${s}</option>`).join("");
+  const hv=$("h-store").value||ctx.store||"";
+  $("h-store").innerHTML=`<option value="">${T[lang].allStores}</option>`+STORES.map(s=>`<option ${s===hv?"selected":""}>${s}</option>`).join("");
+}
+
+/* ---------- render shift ---------- */
+function renderAll(){
+  const t=T[lang];
+  $("f-date").value=ctx.date; $("f-manager").value=st.manager||"";
+  $("sh-AM").setAttribute("aria-pressed",ctx.shift==="AM"); $("sh-PM").setAttribute("aria-pressed",ctx.shift==="PM");
+  const ready = ctx.store && ctx.date && ctx.shift;
+  $("gate").hidden=!!ready; $("gate").textContent=t.gate;
+  $("shift-body").hidden=!ready; $("prog").hidden=!ready;
+  if(!ready) return;
+  renderHandin(); renderChecklist(); renderHandout(); refreshProgress();
+}
+
+function renderHandin(){
+  const t=T[lang], el=$("handin");
+  const title = ctx.shift==="PM" ? t.fromAM : t.fromPM;
+  if(prevRec===undefined){ el.innerHTML=`<h2>${title}</h2><p class="empty">${t.loading}</p>`; return; }
+  if(!prevRec){ el.innerHTML=`<h2>${title}</h2><p class="meta">${t.noHand}</p><p class="empty" style="margin:0">${sb?t.noHandSub:t.noDb}</p>`; return; }
+  const d=prevRec.data||{}, h=d.hand||{};
+  const rows=HANDOFF.filter(f=>h[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(h[f.k])}</span></div>`).join("");
+  const fixes=Object.keys(d.ans||{}).filter(k=>d.ans[k]==="fix").map(k=>{ const it=findItem(k); return `<li>${esc(it?it[lang]:k)}${d.notes&&d.notes[k]?` — <i>${esc(d.notes[k])}</i>`:""}</li>`; }).join("");
+  const badT=Object.keys(d.temps||{}).filter(k=>TEMPS[k]&&d.temps[k]!==""&&!TEMPS[k].ok(+d.temps[k])).map(k=>`<li>${esc(TEMPS[k][lang])}: ${esc(d.temps[k])}°F</li>`).join("");
+  const ack = prevRec.received_by
+    ? `<div class="ack"><span class="ack-done">✓ ${t.receivedBy} ${esc(prevRec.received_by)} · ${fmtTime(prevRec.received_at)}</span></div>`
+    : `<div class="ack"><input type="text" id="ack-name" placeholder="${t.yourName}" value="${esc(st.manager||"")}"><button class="btn primary" id="b-ack">${t.markReceived}</button><span class="status" id="ack-status" style="margin:0;width:100%"></span></div>`;
+  el.innerHTML=`<h2>${title}</h2>
+    <p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)}</p>
+    <div class="hn">${rows||`<span class="empty">—</span>`}
+    ${fixes||badT?`<div class="hn-row"><b>${t.fixesLeft}</b><span><ul class="fixlist">${fixes}${badT}</ul></span></div>`:""}</div>${ack}`;
+  const b=$("b-ack"); if(b) b.onclick=ackPrev;
+}
+
+function renderChecklist(){
+  const t=T[lang], secs=LISTS[ctx.shift];
+  const done = !!curRec;
+  $("already").hidden=!done;
+  if(done) $("already").innerHTML=`<div class="done-banner"><b>${t.doneTitle}</b>${esc(t.doneBody(curRec.manager,fmtTime(curRec.created_at)))}</div>`;
+  $("checklist").innerHTML=secs.map((s,si)=>`
+    <section class="card">
+      <div class="sec-head"><h2>${esc(s[lang])}</h2><span id="cnt-${si}"></span></div>
+      ${s.temps?`<div class="temps">${s.temps.map(k=>{const tp=TEMPS[k]; const v=st.temps[k]??""; return `
+        <div class="temp" id="tw-${k}"><label for="tp-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small>
+          <div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${k}" data-temp="${k}" value="${esc(v)}" ${done?"disabled":""}><span class="unit">°F</span></div>
+          <div class="flag" id="tf-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
+      ${s.items.map(it=>`
+        <div class="q" id="q-${it.id}">
+          <div class="q-text">${esc(it[lang])}</div>
+          <div class="ans" role="group">
+            <button class="abtn" data-id="${it.id}" data-v="ok" aria-pressed="false" ${done?"disabled":""}>${t.ok}</button>
+            <button class="abtn" data-id="${it.id}" data-v="fix" aria-pressed="false" ${done?"disabled":""}>${t.fix}</button>
+            <button class="abtn" data-id="${it.id}" data-v="na" aria-pressed="false" ${done?"disabled":""}>${t.na}</button>
+          </div>
+          <div class="fixnote" id="fn-${it.id}" hidden><textarea id="n-${it.id}" rows="2" placeholder="${t.fixNote}" ${done?"disabled":""}>${esc(st.notes[it.id]||"")}</textarea></div>
+        </div>`).join("")}
+    </section>`).join("");
+  Object.keys(TEMPS).forEach(k=>tempState(k));
+}
+
+function renderHandout(){
+  const t=T[lang], done=!!curRec;
+  $("handout").hidden=done;
+  if(done){ $("handout").innerHTML=""; return; }
+  $("handout").innerHTML=`<h2>${ctx.shift==="AM"?t.handTitleAM:t.handTitlePM}</h2>
+    <p class="hint">${t.handHint}</p>
+    <div class="fields">${HANDOFF.map(f=>`<div><label class="label" for="h-${f.k}">${f[lang]}</label><textarea id="h-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}">${esc(st.hand[f.k]||"")}</textarea></div>`).join("")}
+      <div class="auto-fix" id="auto-fix" hidden></div></div>
+    <div class="actions"><button class="btn primary" id="b-submit">${t.submit}</button><button class="btn" id="b-copy">${t.copy}</button><button class="btn danger" id="b-clear">${t.clear}</button></div>
+    <div class="confirm" id="clear-confirm" hidden>${t.clearQ}<div class="actions" style="margin-top:8px"><button class="btn danger" id="b-clear-yes">${t.clearYes}</button><button class="btn" id="b-clear-no">${t.keep}</button></div></div>
+    <div class="status" id="status" role="status"></div>`;
+  $("b-submit").onclick=submit; $("b-copy").onclick=()=>copyText(summary());
+  $("b-clear").onclick=()=>{$("clear-confirm").hidden=false;}; $("b-clear-no").onclick=()=>{$("clear-confirm").hidden=true;};
+  $("b-clear-yes").onclick=()=>{ store.del(draftKey()); st=blank(); renderAll(); window.scrollTo(0,0); };
+}
+
+function tempState(k){
+  const w=$("tw-"+k); if(!w) return; const raw=st.temps[k]; const has=raw!==undefined&&raw!==""&&!isNaN(+raw);
+  const good=has&&TEMPS[k].ok(+raw);
+  w.classList.toggle("good",has&&good); w.classList.toggle("bad",has&&!good); $("tf-"+k).hidden=!(has&&!good);
+}
+
+function refreshProgress(){
+  if(!ctx.shift) return; const t=T[lang];
+  const ans = curRec ? (curRec.data.ans||{}) : st.ans;
+  const notes = curRec ? (curRec.data.notes||{}) : st.notes;
+  document.querySelectorAll(".abtn").forEach(b=>b.setAttribute("aria-pressed", String(ans[b.dataset.id]===b.dataset.v)));
+  allItems(ctx.shift).forEach(it=>{ const fn=$("fn-"+it.id); if(fn){ fn.hidden=ans[it.id]!=="fix"; if(curRec){ const ta=$("n-"+it.id); if(ta) ta.value=notes[it.id]||""; } } });
+  if(curRec) Object.keys(TEMPS).forEach(k=>{ const i=$("tp-"+k); if(i){ i.value=(curRec.data.temps||{})[k]??""; st.temps[k]=i.value; tempState(k);} });
+  const items=allItems(ctx.shift); const n=items.length; const a=items.filter(i=>ans[i.id]).length;
+  const ok=items.filter(i=>ans[i.id]==="ok").length, fx=items.filter(i=>ans[i.id]==="fix").length;
+  $("prog-bar").style.width=(a/n*100)+"%"; $("prog-txt").textContent=`${a} / ${n}`;
+  $("prog-ok").textContent=`${ok} ${t.ok}`; $("prog-fix").textContent=`${fx} ${t.fix}`;
+  LISTS[ctx.shift].forEach((s,si)=>{ const c=$("cnt-"+si); if(c) c.textContent=`${s.items.filter(i=>ans[i.id]).length}/${s.items.length}`; });
+  const af=$("auto-fix"); if(af){ const list=items.filter(i=>ans[i.id]==="fix"); af.hidden=!list.length; af.innerHTML=list.length?`<b>${t.autoFix}</b><ul class="fixlist">${list.map(i=>`<li>${esc(i[lang])}${notes[i.id]?` — <i>${esc(notes[i.id])}</i>`:""}</li>`).join("")}</ul>`:""; }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".abtn"); if(!b||curRec) return;
+  const id=b.dataset.id, v=b.dataset.v; st.ans[id] = st.ans[id]===v ? undefined : v; if(!st.ans[id]) delete st.ans[id];
+  saveDraft(); refreshProgress();
+  if(st.ans[id]==="fix"){ const ta=$("n-"+id); if(ta&&!ta.value) ta.focus(); }
+});
+document.addEventListener("input",e=>{
+  const el=e.target, id=el.id||"";
+  if(id.startsWith("n-")){ const k=id.slice(2); if(el.value) st.notes[k]=el.value; else delete st.notes[k]; saveDraft(); clearTimeout(window._af); window._af=setTimeout(refreshProgress,400); return; }
+  if(el.dataset&&el.dataset.temp){ st.temps[el.dataset.temp]=el.value; tempState(el.dataset.temp); saveDraft(); return; }
+  if(id.startsWith("h-")&&id!=="h-store"){ st.hand[id.slice(2)]=el.value; saveDraft(); return; }
+  if(id==="f-manager"){ st.manager=el.value; saveDraft(); return; }
+});
+$("f-store").addEventListener("change",e=>{ ctx.store=e.target.value; store.set("dmc-store",ctx.store); switchShift(); });
+$("f-date").addEventListener("change",e=>{ ctx.date=e.target.value||todayStr(); switchShift(); });
+$("sh-AM").onclick=()=>{ ctx.shift="AM"; switchShift(); };
+$("sh-PM").onclick=()=>{ ctx.shift="PM"; switchShift(); };
+$("lang-en").onclick=()=>setLang("en"); $("lang-es").onclick=()=>setLang("es");
+function setLang(l){ lang=l; store.set("dmc-lang",l); applyText(); renderAll(); if(!$("view-hist").hidden){ if(openId) showDetail(openId); else renderHist(); } }
+function setTab(w){ const f=w==="form"; $("view-form").hidden=!f; $("view-hist").hidden=f; $("prog").hidden=!f||!ctx.shift||!ctx.store; $("tab-form").setAttribute("aria-selected",f); $("tab-hist").setAttribute("aria-selected",!f); if(!f){ if(!$("h-store").value&&ctx.store) $("h-store").value=ctx.store; loadHist(); } window.scrollTo(0,0); }
+$("tab-form").onclick=()=>setTab("form"); $("tab-hist").onclick=()=>setTab("hist");
+
+async function switchShift(){
+  loadDraft();
+  prevRec=undefined; curRec=null; renderAll();
+  if(!(ctx.store&&ctx.date&&ctx.shift)) return;
+  if(!sb){ prevRec=null; renderHandin(); return; }
+  const key={...ctx};
+  const pDate = ctx.shift==="PM" ? ctx.date : prevDay(ctx.date), pShift = ctx.shift==="PM" ? "AM" : "PM";
+  const [p,c]=await Promise.all([
+    sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",pDate).eq("shift",pShift).maybeSingle(),
+    sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",ctx.date).eq("shift",ctx.shift).maybeSingle()
+  ]);
+  if(key.store!==ctx.store||key.date!==ctx.date||key.shift!==ctx.shift) return;
+  prevRec = p.error ? null : (p.data||null);
+  curRec = c.error ? null : (c.data||null);
+  renderAll();
+}
+
+async function ackPrev(){
+  const t=T[lang], nm=($("ack-name").value||"").trim(), s=$("ack-status");
+  if(!nm){ s.textContent=t.needName; s.className="status err"; return; }
+  if(!sb||!prevRec) return;
+  $("b-ack").disabled=true;
+  const {error}=await sb.rpc("ack_handoff",{p_id:prevRec.id,p_name:nm});
+  if(error){ s.textContent=t.saveErr+error.message; s.className="status err"; $("b-ack").disabled=false; return; }
+  prevRec.received_by=nm; prevRec.received_at=new Date().toISOString();
+  if(!st.manager){ st.manager=nm; $("f-manager").value=nm; saveDraft(); }
+  renderHandin();
+}
+
+function setStatus(m,k){ const s=$("status"); if(s){ s.textContent=m||""; s.className="status"+(k?" "+k:""); } }
+
+async function submit(){
+  const t=T[lang], items=allItems(ctx.shift);
+  if(!(st.manager||"").trim()){ setStatus(t.needMgr,"err"); $("f-manager").focus(); return; }
+  const missing=items.filter(i=>!st.ans[i.id]);
+  if(missing.length){ setStatus(t.needAll(missing.length),"err"); const q=$("q-"+missing[0].id); if(q) q.scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  const noNote=items.filter(i=>st.ans[i.id]==="fix"&&!(st.notes[i.id]||"").trim());
+  if(noNote.length){ setStatus(t.needFixNote,"err"); const ta=$("n-"+noNote[0].id); if(ta){ ta.scrollIntoView({block:"center",behavior:"smooth"}); ta.focus(); } return; }
+  if(!sb){ setStatus(t.noDb,"err"); return; }
+  const ok=items.filter(i=>st.ans[i.id]==="ok").length, fx=items.filter(i=>st.ans[i.id]==="fix").length;
+  const temps={}; (LISTS[ctx.shift].flatMap(s=>s.temps||[])).forEach(k=>{ if(st.temps[k]!==undefined&&st.temps[k]!=="") temps[k]=+st.temps[k]; });
+  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),ok_count:ok,fix_count:fx,
+    data:{ans:st.ans,notes:st.notes,temps,hand:st.hand,lang,items:items.length}};
+  $("b-submit").disabled=true; setStatus(t.saving);
+  const {data,error}=await sb.from(CONFIG.TABLE).insert(row).select().single();
+  if(error){ setStatus(error.code==="23505"?t.dup:t.saveErr+error.message,"err"); $("b-submit").disabled=false; if(error.code==="23505") switchShift(); return; }
+  store.del(draftKey()); curRec=data; renderAll(); window.scrollTo(0,0);
+  $("already").innerHTML=`<div class="done-banner"><b>✓ ${t.saved}</b></div>`;
+}
+
+function summary(rec){
+  const t=T[lang]; const r=rec||{store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager,data:{ans:st.ans,notes:st.notes,temps:st.temps,hand:st.hand}};
+  const d=r.data||{}; const items=allItems(r.shift);
+  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n`;
+  const ok=items.filter(i=>d.ans[i.id]==="ok").length, fx=items.filter(i=>d.ans[i.id]==="fix").length;
+  s+=`${ok} ${t.ok} · ${fx} ${t.fix}\n`;
+  const tk=Object.keys(d.temps||{}).filter(k=>d.temps[k]!==""&&d.temps[k]!==undefined);
+  if(tk.length) s+=`\n${t.tempsH}:\n`+tk.map(k=>`  ${TEMPS[k][lang]}: ${d.temps[k]}°F${TEMPS[k].ok(+d.temps[k])?"":" ⚠"}`).join("\n")+"\n";
+  const fl=items.filter(i=>d.ans[i.id]==="fix"); if(fl.length) s+=`\n${t.fix}:\n`+fl.map(i=>`  - ${i[lang]}${d.notes&&d.notes[i.id]?` — ${d.notes[i.id]}`:""}`).join("\n")+"\n";
+  const hs=HANDOFF.filter(f=>d.hand&&d.hand[f.k]); if(hs.length) s+=`\n${t.handoff}:\n`+hs.map(f=>`  ${f[lang]}: ${d.hand[f.k]}`).join("\n")+"\n";
+  return s;
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); setStatus(T[lang].copied,"ok"); }
+  catch(e){ setStatus(T[lang].copyErr,"err"); let ta=$("copy-fallback"); if(!ta){ ta=document.createElement("textarea"); ta.id="copy-fallback"; ta.rows=10; ta.style.marginTop="10px"; $("status").after(ta);} ta.value=txt; ta.select(); }
+}
+
+/* ---------- history ---------- */
+let hist=[], histState="idle", openId=null;
+$("h-store").addEventListener("change",()=>loadHist());
+$("h-refresh").onclick=()=>loadHist();
+async function loadHist(){
+  if(!sb){ histState="off"; renderHist(); return; }
+  histState="loading"; renderHist();
+  let q=sb.from(CONFIG.TABLE).select("id,created_at,store,check_date,shift,manager,ok_count,fix_count,received_by,received_at,data");
+  const s=$("h-store").value; if(s) q=q.eq("store",s);
+  const {data,error}=await q.order("check_date",{ascending:false}).order("shift",{ascending:false}).limit(150);
+  if(error){ histState="off"; renderHist(); return; }
+  hist=data; histState="ready"; renderHist();
+}
+function renderHist(){
+  const t=T[lang], el=$("h-list"); $("h-detail").hidden=true; el.hidden=false; openId=null;
+  if(histState==="off"){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.histOff}</p>`; return; }
+  if(histState!=="ready"){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.loading}</p>`; return; }
+  if(!hist.length){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.noHist}</p>`; return; }
+  const byDay={}; hist.forEach(r=>{ (byDay[r.check_date]=byDay[r.check_date]||[]).push(r); });
+  el.innerHTML=Object.keys(byDay).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${byDay[day].map(r=>{
+    const tot=(r.ok_count||0)+(r.fix_count||0); const pct=tot?Math.round(r.ok_count/tot*100):0;
+    return `<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--fix)">${t.notReceived}</span>`}</p></span><span class="score"><b style="color:${r.fix_count?"var(--fix)":"var(--ok)"}">${pct}%</b><small>${r.fix_count||0} ${t.fix}</small></span></button>`;}).join("")}</div>`).join("");
+}
+$("h-list").addEventListener("click",e=>{ const b=e.target.closest(".hrow"); if(b) showDetail(+b.dataset.id); });
+function showDetail(id){
+  const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data||{};
+  $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false;
+  const tk=Object.keys(d.temps||{});
+  el.innerHTML=`<button class="btn" id="b-back">${t.back}</button>
+    <h2 style="margin-top:14px;font-size:23px">${esc(r.store)} · ${r.shift==="AM"?t.am:t.pm}</h2>
+    <p class="empty" style="margin:2px 0 0">${fmtDay(r.check_date)} · ${esc(r.manager||"—")} · ${fmtTime(r.created_at)}</p>
+    <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--fix)">${t.notReceived}</span>`}</p>
+    ${HANDOFF.some(f=>d.hand&&d.hand[f.k])?`<h3 style="margin-top:16px;font-size:17px">${t.handoff}</h3><div class="hn" style="margin-top:6px">${HANDOFF.filter(f=>d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>`:""}
+    ${tk.length?`<h3 style="margin-top:16px;font-size:17px">${t.tempsH}</h3><div class="temps">${tk.map(k=>`<div class="temp ${TEMPS[k].ok(+d.temps[k])?"good":"bad"}"><label>${esc(TEMPS[k][lang])}</label><small>${esc(lang==="es"&&TEMPS[k].rules?TEMPS[k].rules:TEMPS[k].rule)}</small><div class="in"><b style="font-family:var(--display);font-size:20px">${esc(d.temps[k])}</b><span class="unit">°F</span></div></div>`).join("")}</div>`:""}
+    <h3 style="margin-top:16px;font-size:17px">${t.checks}</h3>
+    ${allItems(r.shift).map(i=>{ const a=(d.ans||{})[i.id]; const c=a==="ok"?"var(--ok)":a==="fix"?"var(--fix)":"var(--na)"; return `<div class="det-q"><span class="tag" style="background:${c}">${a?t[a]:"–"}</span><span>${esc(i[lang])}${d.notes&&d.notes[i.id]?`<em>${esc(d.notes[i.id])}</em>`:""}</span></div>`; }).join("")}
+    <div class="actions"><button class="btn" id="b-dcopy">${t.copy}</button></div><div class="status" id="d-status"></div>`;
+  $("b-back").onclick=renderHist;
+  $("b-dcopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(summary(r)); $("d-status").textContent=t.copied; }catch(e){ $("d-status").textContent=t.copyErr; } };
+  window.scrollTo(0,0);
+}
+
+/* ---------- start ---------- */
+applyText();
+ctx.shift = store.get("dmc-shift-date")===ctx.date ? (store.get("dmc-shift")||"") : "";
+const _ss=switchShift; switchShift=async function(){ store.set("dmc-shift",ctx.shift); store.set("dmc-shift-date",ctx.date); return _ss(); };
+$("sh-AM").onclick=()=>{ ctx.shift="AM"; switchShift(); };
+$("sh-PM").onclick=()=>{ ctx.shift="PM"; switchShift(); };
+switchShift();
+</script>
+</body>
+</html>
