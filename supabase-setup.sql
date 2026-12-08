@@ -8,6 +8,7 @@ create table if not exists public.daily_checks (
   manager      text,
   ok_count     int,
   fix_count    int,
+  final_grade  numeric,                 -- shift grade (average of section scores, 1–5)
   data         jsonb not null,          -- answers, fix notes, temperatures, handoff notes
   received_by  text,                    -- next shift manager who signed off
   received_at  timestamptz,

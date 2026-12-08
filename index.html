@@ -14,22 +14,26 @@
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
 [hidden]{display:none!important}
-/* Layout: one-column shift clipboard — sticky header, handoff-in card, checklist cards, handoff-out card */
+img{max-width:100%}
+/* Layout: one-column shift clipboard — sticky score bar, handoff-in card, graded section cards, results + handoff-out */
 :root{
   --bg:#f3f5f2; --surface:#ffffff; --sunk:#e8ece6; --fg:#18201b; --muted:#5b665e; --line:#d5dcd3;
   --accent:#1f6b4a; --accent-fg:#ffffff; --accent-soft:#dcefe4;
-  --ok:#2c8a4e; --fix:#c43d2f; --warn:#c9a227; --na:#7a847c; --note:#fff6d6; --note-line:#e8d48a;
+  --g1:#c43d2f; --g2:#d9762b; --g3:#c9a227; --g4:#6f9d34; --g5:#2c8a4e; --na:#7a847c;
+  --note:#fff6d6; --note-line:#e8d48a;
   --display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
   --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
-  --ok:#4fbf86; --fix:#e2604f; --warn:#dcbb45; --na:#8c978f; --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}}
+  --g1:#e2604f; --g2:#ec9150; --g3:#dcbb45; --g4:#93c257; --g5:#4fbf86; --na:#8c978f;
+  --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
   --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
-  --ok:#4fbf86; --fix:#e2604f; --warn:#dcbb45; --na:#8c978f; --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}
+  --g1:#e2604f; --g2:#ec9150; --g3:#dcbb45; --g4:#93c257; --g5:#4fbf86; --na:#8c978f;
+  --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
@@ -52,8 +56,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .progress{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{flex:1;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
-.pill{font-weight:700;font-family:var(--display);font-size:14px;padding:1px 8px;border-radius:99px}
-.pill.ok{background:var(--accent-soft);color:var(--ok)} .pill.fix{background:var(--sunk);color:var(--fix)}
+.live{font-family:var(--display);font-weight:700;font-size:15px;color:var(--fg)}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
 .label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
@@ -66,6 +69,11 @@ textarea{resize:vertical;min-height:64px}
 .shift-pick button b{display:block;font-family:var(--display);font-size:19px}
 .shift-pick button span{font-size:12.5px;color:var(--muted)}
 .shift-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+details.scale summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
+details.scale summary::-webkit-details-marker{display:none}
+.scale-list{display:grid;gap:6px;margin-top:10px}
+.scale-row{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:13.5px}
+.chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;color:#fff;font-weight:700;font-family:var(--display);font-size:17px}
 
 /* handoff in */
 .handin{background:var(--note);border:1px solid var(--note-line)}
@@ -77,27 +85,44 @@ textarea{resize:vertical;min-height:64px}
 .hn-row b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-top:2px}
 .hn-row span{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
 .fixlist{margin:4px 0 0;padding-left:18px}
-.fixlist li{margin:2px 0}
+.fixlist li{margin:3px 0}
 .ack{margin-top:14px;padding-top:12px;border-top:1px dashed var(--note-line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ack input{flex:1;min-width:160px}
-.ack-done{font-weight:600;color:var(--ok)}
+.ack-done{font-weight:600;color:var(--g5)}
 .empty{color:var(--muted);font-size:14px}
 
-/* checklist */
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+/* sections */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
 .sec-head h2{font-size:21px;line-height:1.15}
-.sec-head span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
-.q{padding:13px 0;border-top:1px solid var(--line)}
-.q:first-of-type{margin-top:10px}
-.q-text{font-size:15px}
-.q-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
-.ans{display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:9px}
-.abtn{height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-weight:700;font-size:15px}
-.abtn[aria-pressed="true"][data-v="ok"]{background:var(--ok);border-color:var(--ok);color:#fff}
-.abtn[aria-pressed="true"][data-v="fix"]{background:var(--fix);border-color:var(--fix);color:#fff}
-.abtn[aria-pressed="true"][data-v="na"]{background:var(--na);border-color:var(--na);color:#fff}
-.fixnote{margin-top:8px}
-.fixnote textarea{min-height:54px;border-color:var(--fix)}
+.sec-head h2 small{font-family:var(--body);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em;display:block;text-transform:uppercase;margin-bottom:2px}
+.sec-meta{text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+.sec-meta b{font-family:var(--display);font-size:22px;display:block;line-height:1}
+.sec-meta span{font-size:12px;color:var(--muted)}
+.sec.collapsed .qs{display:none}
+.q{padding:14px 0;border-top:1px solid var(--line)}
+.q:first-child{margin-top:12px}
+.q-text{display:grid;grid-template-columns:28px 1fr;gap:6px;font-size:15px}
+.q-num{font-family:var(--display);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.q.flag .q-num{color:var(--g1)}
+.grades{display:grid;grid-template-columns:repeat(5,1fr) 1.1fr;gap:6px;margin-top:10px;padding-left:34px}
+@media (max-width:420px){.grades{padding-left:0}}
+.gbtn{height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-family:var(--display);font-weight:700;font-size:19px;transition:background .12s,border-color .12s,color .12s}
+.gbtn.na{font-size:14px;letter-spacing:.04em}
+.gbtn[aria-pressed="true"]{color:#fff;border-color:transparent}
+.gbtn[data-v="1"][aria-pressed="true"]{background:var(--g1)}
+.gbtn[data-v="2"][aria-pressed="true"]{background:var(--g2)}
+.gbtn[data-v="3"][aria-pressed="true"]{background:var(--g3)}
+.gbtn[data-v="4"][aria-pressed="true"]{background:var(--g4)}
+.gbtn[data-v="5"][aria-pressed="true"]{background:var(--g5)}
+.gbtn[data-v="na"][aria-pressed="true"]{background:var(--na)}
+.gbtn:disabled{cursor:default}
+.note-toggle{margin:8px 0 0 34px;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;padding:4px 0}
+.note{margin:6px 0 0 34px}
+@media (max-width:420px){.note-toggle,.note{margin-left:0}}
+.q.flag .note textarea{border-color:var(--g1)}
+.need{font-size:12.5px;color:var(--g1);font-weight:600;margin:6px 0 0 34px}
+@media (max-width:420px){.need{margin-left:0}}
+
 .temps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
 .temp{border:1px solid var(--line);border-radius:10px;padding:10px}
 .temp label{display:block;font-size:13px;font-weight:600}
@@ -105,22 +130,47 @@ textarea{resize:vertical;min-height:64px}
 .temp .in{display:flex;align-items:center;gap:6px}
 .temp input{font-family:var(--display);font-size:20px;font-weight:700;padding:6px 8px;font-variant-numeric:tabular-nums}
 .temp .unit{color:var(--muted);font-weight:600}
-.temp.bad{border-color:var(--fix);background:color-mix(in srgb,var(--fix) 8%,transparent)}
-.temp.good{border-color:var(--ok)}
-.temp .flag{font-size:12px;color:var(--fix);font-weight:600;margin-top:5px}
+.temp.bad{border-color:var(--g1);background:color-mix(in srgb,var(--g1) 8%,transparent)}
+.temp.good{border-color:var(--g5)}
+.temp .flagt{font-size:12px;color:var(--g1);font-weight:600;margin-top:5px}
 
-/* handoff out */
-.handout h2{font-size:21px}
+/* photos */
+.photos{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.ph-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ph{position:relative;width:76px;height:76px;border-radius:9px;overflow:hidden;background:var(--sunk);flex-shrink:0}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph a{display:block;width:100%;height:100%}
+.ph .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.ph.busy .spin{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--fg);font-weight:600}
+.ph-add{width:76px;height:76px;border-radius:9px;border:1.5px dashed var(--line);background:transparent;color:var(--accent);font-weight:600;font-size:12px;display:grid;place-items:center;text-align:center;line-height:1.2;padding:4px}
+.ph-add b{display:block;font-size:22px;line-height:1}
+.ph-msg{font-size:12.5px;color:var(--muted);margin-top:6px}
+.ph-msg.err{color:var(--g1)}
+
+/* results + handoff out */
+.results h2,.handout h2{font-size:23px}
+.final{display:flex;align-items:center;gap:16px;margin:12px 0 4px}
+.final-num{font-family:var(--display);font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.final-lbl{font-weight:600}
+.final-lbl small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.rows{display:grid;gap:8px;margin-top:12px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:14px}
+@media (max-width:480px){.rrow{grid-template-columns:minmax(0,1fr) 64px 40px}}
+.rrow .mini{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
+.rrow .mini i{display:block;height:100%}
+.rrow b{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--display);font-size:17px}
+.rrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flags{margin-top:10px;display:grid;gap:6px}
+.flag-item{display:grid;grid-template-columns:30px 1fr;gap:8px;font-size:13.5px;align-items:start}
 .handout .hint{font-size:13.5px;color:var(--muted);margin:2px 0 12px}
 .fields{display:grid;gap:12px}
-.auto-fix{background:var(--sunk);border-radius:9px;padding:10px 12px;font-size:13.5px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .btn{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:9px;padding:11px 16px;font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.btn.danger{color:var(--fix)}
+.btn.danger{color:var(--g1)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .status{font-size:13.5px;margin-top:10px;min-height:1.2em}
-.status.ok{color:var(--ok)} .status.err{color:var(--fix)}
+.status.ok{color:var(--g5)} .status.err{color:var(--g1)}
 .confirm{margin-top:10px;padding:12px;border-radius:9px;background:var(--sunk);font-size:14px}
 .done-banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:14.5px}
 .done-banner b{font-family:var(--display);font-size:18px;display:block}
@@ -130,16 +180,13 @@ textarea{resize:vertical;min-height:64px}
 .toolbar select{flex:1;min-width:150px}
 .day{margin-top:16px}
 .day h3{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;text-align:left;color:var(--fg);width:100%;margin-top:8px}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) 56px;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;text-align:left;color:var(--fg);width:100%;margin-top:8px}
 .hrow .sh{font-family:var(--display);font-weight:700;font-size:17px;background:var(--sunk);border-radius:8px;height:40px;display:grid;place-items:center}
 .hrow h4{margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-.hrow .score{text-align:right;font-variant-numeric:tabular-nums}
-.hrow .score b{font-family:var(--display);font-size:20px;display:block;line-height:1}
-.hrow .score small{font-size:11.5px;color:var(--muted)}
-.det-q{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
-.det-q em{display:block;font-style:normal;color:var(--muted)}
-.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center;color:#fff;height:fit-content}
+.hrow .score{font-family:var(--display);font-size:22px;font-weight:700;color:#fff;border-radius:9px;height:44px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.det-q{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.det-q em{display:block;color:var(--muted);font-style:normal;margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -147,21 +194,20 @@ textarea{resize:vertical;min-height:64px}
 <div class="wrap">
   <header class="top">
     <div class="top-row">
-      <div class="brand"><h1 id="t-title">Daily Manager Check</h1><span id="t-sub">Vista Markets · Shift handoff</span></div>
+      <div class="brand"><h1 id="t-title">Daily Manager Check</h1><span id="t-sub">Quality &amp; Food Safety · Shift handoff</span></div>
       <div class="seg" role="group" aria-label="Language"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-es" aria-pressed="false">ES</button></div>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-form" aria-selected="true">Today's shift</button>
       <button role="tab" id="tab-hist" aria-selected="false">History</button>
     </div>
-    <div class="progress" id="prog"><div class="bar"><i id="prog-bar"></i></div><span id="prog-txt">0 / 0</span><span class="pill ok" id="prog-ok">0 OK</span><span class="pill fix" id="prog-fix">0 Fix</span></div>
+    <div class="progress" id="prog"><div class="bar"><i id="prog-bar"></i></div><span id="prog-txt">0 / 0</span><span class="live" id="prog-live">–</span></div>
   </header>
 
   <main id="view-form">
     <section class="card">
       <div class="grid2">
-        <div><label class="label" for="f-store" id="l-store">Store</label>
-          <select id="f-store"><option value="">—</option></select></div>
+        <div><label class="label" for="f-store" id="l-store">Store</label><select id="f-store"></select></div>
         <div><label class="label" for="f-date" id="l-date">Date</label><input type="date" id="f-date"></div>
       </div>
       <div style="margin-top:12px"><span class="label" id="l-shift">Shift</span>
@@ -170,7 +216,8 @@ textarea{resize:vertical;min-height:64px}
           <button id="sh-PM" aria-pressed="false"><b id="l-pm">Afternoon</b><span id="l-pm-sub">Mid-day → closing</span></button>
         </div>
       </div>
-      <div style="margin-top:12px"><label class="label" for="f-manager" id="l-manager">Manager on shift</label><input type="text" id="f-manager" autocomplete="name"></div>
+      <div style="margin-top:12px"><label class="label" for="f-manager" id="l-manager">Manager on shift</label><input type="text" id="f-manager" autocomplete="off"></div>
+      <details class="scale" style="margin-top:14px"><summary id="l-scale">Grading scale ▾</summary><div class="scale-list" id="scale-list"></div></details>
     </section>
 
     <div id="gate" class="card empty" hidden></div>
@@ -179,15 +226,13 @@ textarea{resize:vertical;min-height:64px}
       <section class="card handin" id="handin"></section>
       <div id="already" hidden></div>
       <div id="checklist"></div>
+      <section class="card results" id="results"></section>
       <section class="card handout" id="handout"></section>
     </div>
   </main>
 
   <main id="view-hist" hidden>
-    <div class="toolbar">
-      <select id="h-store"></select>
-      <button class="btn" id="h-refresh">Refresh</button>
-    </div>
+    <div class="toolbar"><select id="h-store"></select><button class="btn" id="h-refresh">Refresh</button></div>
     <div id="h-list"><p class="empty">Loading…</p></div>
     <section class="card" id="h-detail" hidden></section>
   </main>
@@ -199,14 +244,17 @@ textarea{resize:vertical;min-height:64px}
 const CONFIG = {
   SUPABASE_URL: "https://uplaxcwnhicggztytppt.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbGF4Y3duaGljZ2d6dHl0cHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjg3NjgsImV4cCI6MjEwODcwNDc2OH0.xECvTE9mgOKyN_lQhG1o1J-FMr9lfMypaOquCezhTtE",
-  TABLE: "daily_checks"
+  TABLE: "daily_checks",
+  BUCKET: "audit-photos"
 };
 const STORES = ["Alameda","Central","Doniphan","Horizon","Montana","Piedras","Urban"];
 /* ==================== */
 const SB_READY = /^https:\/\//.test(CONFIG.SUPABASE_URL) && !/PASTE_/.test(CONFIG.SUPABASE_ANON_KEY) && window.supabase;
 const sb = SB_READY ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+const photoUrl = p => sb ? sb.storage.from(CONFIG.BUCKET).getPublicUrl(p).data.publicUrl : "";
 
-/* Temperature checks: key, labels, rule */
+/* Questions come word for word from the Quality & Food Safety audit; the number is the audit question number. */
+const LISTS = {"AM": [{"en": "Receiving", "es": "Recepción de productos", "temps": null, "items": [{"n": 1, "en": "Is the receiving area clean, including the floors, walls, and ceiling, and free of unnecessary objects?", "es": "¿El área de recepción está limpia, incluyendo el piso, las paredes y el techo, y libre de objetos innecesarios?"}, {"n": 2, "en": "Are the quantities of products received verified against the purchase order?", "es": "¿Se verifica que las cantidades de los productos a la llegada coincidan con la orden solicitada?"}, {"n": 3, "en": "Are product temperatures and conditions checked upon receipt to ensure products are not damaged or packaging is not broken?", "es": "¿Se revisan las temperaturas y condiciones del producto al recibirlo, que no estén dañados o rotos?"}, {"n": 4, "en": "Are expiration dates and labels checked?", "es": "¿Se verifican las fechas de caducidad y etiquetas?"}, {"n": 5, "en": "Are missing, damaged, or substandard products reported promptly?", "es": "¿Se reportan oportunamente productos faltantes, dañados o que no cumplan los estándares de calidad?"}, {"n": 6, "en": "Are products stored in a clean and orderly manner?", "es": "¿Los productos se encuentran almacenados de una manera limpia y ordenada?"}, {"n": 7, "en": "Are product temperatures properly maintained during receiving to prevent breaking the cold chain?", "es": "¿Se cuida la temperatura de todos los productos a la recepción para no romper la cadena de frio?"}, {"n": 8, "en": "Are designated storage locations established for products, and are they consistently followed?", "es": "¿Se tienen espacios predeterminados para los productos y se respetan?"}, {"n": 9, "en": "Is the receiving area free of pests?", "es": "¿El área se encuentra libre de plagas?"}]}, {"en": "Storage", "es": "Almacenamiento", "temps": ["cooler", "freezer"], "items": [{"n": 10, "en": "Are refrigerator temperatures maintained between 32°F and 39.2°F (0°C and 4°C)?", "es": "¿Las temperaturas de los refrigeradores se encuentran entre 32°F y 39.2° F (0°C y 4°C)?"}, {"n": 11, "en": "Are freezer temperatures maintained below -10°F (-12°C)?", "es": "¿Las temperaturas de los congeladores se encuentran por debajo de -10°F (-12°C)?"}, {"n": 12, "en": "Is product rotation followed using FIFO (First In, First Out)?", "es": "¿Se respeta la rotación de los productos PEPS (Primeras entradas, primeras salidas)?"}, {"n": 13, "en": "Are products properly organized and stored off the floor?", "es": "¿Los productos permanecen organizados y separados del piso?"}, {"n": 16, "en": "Are all products properly identified and labeled?", "es": "¿Todos los productos se encuentran bien identificados y con etiqueta?"}, {"n": 17, "en": "If there are any rejected products, are they properly identified?", "es": "¿En caso de que existan productos rechazados, estos se encuentran identificados?"}, {"n": 18, "en": "Are storage areas free of unnecessary items, including personal belongings?", "es": "¿Las áreas de almacenamiento se encuentran libres de objetos innecesarios incluyendo objetos personales?"}]}, {"en": "Product Quality", "es": "Calidad del Producto", "temps": ["case", "hot"], "items": [{"n": 20, "en": "Are all products available for sale within their approved shelf life?", "es": "¿Los productos disponibles para venta se encuentran dentro de su vida útil autorizada?"}, {"n": 21, "en": "Are product temperatures in warmers and bain-maries checked? (Temperatures must be maintained between 140°F and 150°F / 60°C and 66°C.)", "es": "¿Se verifica la temperatura de los productos en warmers y baños maría? (La temperatura tiene que estar entre 140°F y 150°F = 60°C y 66°C)?"}, {"n": 22, "en": "If a temperature below 135°F (57°C) is detected, is corrective action taken and documented?", "es": "¿En caso de que se haya detectado una temperatura menor a 135°F   ( 57°C) se toma y se documenta una acción correctiva?"}]}, {"en": "Food Preparation Area and Practices", "es": "Area de preparación de alimentos y prácticas", "temps": null, "items": [{"n": 25, "en": "Are products thawed under refrigeration?", "es": "¿La descongelación de los productos se lleva a cabo bajo refrigeración?"}, {"n": 26, "en": "Is cross-contamination prevented during food handling?", "es": "¿Se previene la contaminación cruzada durante la manipulación de alimentos?"}, {"n": 27, "en": "Are all food preparation utensils, containers, and equipment clean and in good condition?", "es": "¿Todos los utensilios, recipientes y equipos de preparación,  se encuentran limpios y en buen estado?"}, {"n": 28, "en": "Are allergenic products properly separated?", "es": "¿Se lleva una separación de productos alérgenos?"}]}, {"en": "GMPs & Personal Hygiene", "es": "Buenas Prácticas de Manufactura (BPM) e Higiene Personal", "temps": null, "items": [{"n": 39, "en": "Does the staff comply with handwashing, hair restraint, and personal hygiene requirements?", "es": "¿El personal cumple con lavado de manos, protección del cabello y normas de higiene?"}, {"n": 40, "en": "Does the staff follow the rules prohibiting jewelry, requiring short fingernails and clean uniforms or clothing, and prohibiting eating, smoking, and chewing gum in food preparation areas?", "es": "¿El personal respeta las reglas de no usar joyería, traer uñas cortas, uniforme o ropa limpia, no comer, no fumar y no mascar chicle en el area de preparación de alimentos?"}, {"n": 41, "en": "Do employees have the required Food Handler training and apply good food handling practices?", "es": "¿Los empleados cuentan con la capacitación Food Handler requerida y aplican buenas prácticas de manipulación?"}, {"n": 42, "en": "Are work areas and walkways free of obstructions and obvious safety hazards?", "es": "¿Las áreas de trabajo y rutas de circulación están libres de obstrucciones y riesgos evidentes?"}]}, {"en": "Inventory & Documentation", "es": "Inventario y Documentación", "temps": null, "items": [{"n": 44, "en": "Are orders sent to the Commissary one day in advance, before 12:00 p.m., and are any shortages communicated?", "es": "¿Se envían las órdenes a Comisaría un día antes de las 12pm y se comunican los faltantes?"}]}, {"en": "Training and Customer Service", "es": "Entrenamiento y Atención al Cliente", "temps": null, "items": [{"n": 48, "en": "Does the staff understand customer service standards?", "es": "¿El personal conoce los estándares de atención al cliente?"}]}], "PM": [{"en": "Storage", "es": "Almacenamiento", "temps": ["cooler", "freezer"], "items": [{"n": 10, "en": "Are refrigerator temperatures maintained between 32°F and 39.2°F (0°C and 4°C)?", "es": "¿Las temperaturas de los refrigeradores se encuentran entre 32°F y 39.2° F (0°C y 4°C)?"}, {"n": 11, "en": "Are freezer temperatures maintained below -10°F (-12°C)?", "es": "¿Las temperaturas de los congeladores se encuentran por debajo de -10°F (-12°C)?"}, {"n": 12, "en": "Is product rotation followed using FIFO (First In, First Out)?", "es": "¿Se respeta la rotación de los productos PEPS (Primeras entradas, primeras salidas)?"}, {"n": 14, "en": "Are refrigerators clean?", "es": "¿Los refrigeradores se encuentran limpios?"}, {"n": 15, "en": "Are freezers clean?", "es": "¿Los congeladores se encuentran limpios?"}, {"n": 16, "en": "Are all products properly identified and labeled?", "es": "¿Todos los productos se encuentran bien identificados y con etiqueta?"}]}, {"en": "Product Quality", "es": "Calidad del Producto", "temps": ["case", "hot"], "items": [{"n": 19, "en": "Do the products have acceptable odor, color, texture, and taste?", "es": "¿Los productos presentan olor, color, textura y sabor aceptables?"}, {"n": 20, "en": "Are all products available for sale within their approved shelf life?", "es": "¿Los productos disponibles para venta se encuentran dentro de su vida útil autorizada?"}, {"n": 21, "en": "Are product temperatures in warmers and bain-maries checked? (Temperatures must be maintained between 140°F and 150°F / 60°C and 66°C.)", "es": "¿Se verifica la temperatura de los productos en warmers y baños maría? (La temperatura tiene que estar entre 140°F y 150°F = 60°C y 66°C)?"}, {"n": 22, "en": "If a temperature below 135°F (57°C) is detected, is corrective action taken and documented?", "es": "¿En caso de que se haya detectado una temperatura menor a 135°F   ( 57°C) se toma y se documenta una acción correctiva?"}, {"n": 23, "en": "Are products continuously monitored for foreign materials, contamination, spoilage, or any abnormalities that may affect product quality?", "es": "¿Se revisa constantemente que no exista materia extraña, contaminación, deterioro o cualquier anomalía que afecte la calidad de los productos?"}, {"n": 24, "en": "Are all products visually inspected immediately before being served to the customer?", "es": "¿Se realiza una inspección visual a todos los productos exactamente antes de entregárselos al cliente?"}]}, {"en": "Food Preparation Area and Practices", "es": "Area de preparación de alimentos y prácticas", "temps": ["reheat"], "items": [{"n": 26, "en": "Is cross-contamination prevented during food handling?", "es": "¿Se previene la contaminación cruzada durante la manipulación de alimentos?"}, {"n": 29, "en": "Are reheated foods heated to an internal temperature of 167°F (75°C) for 15 seconds?", "es": "¿Para alimentos recalentados se respeta una temperatura interna de 167°F (75°C) por 15 segundos?"}, {"n": 30, "en": "Is the service station thoroughly clean?", "es": "¿La estación de servicio se encuentra completamente limpia?"}, {"n": 31, "en": "Are food items from the service station that are saved for the following day subjected to a rapid cooling process?", "es": "¿Los alimentos de la estación de servicio que se guardan para el día siguiente se someten a un proceso de enfriamiento rápido?"}]}, {"en": "Cleaning & Sanitation", "es": "Limpieza y Desinfección", "temps": null, "items": [{"n": 32, "en": "Are tables, preparation areas, and equipment clean and sanitized?", "es": "¿Las mesas, áreas de preparación y equipos están limpios y sanitizados?"}, {"n": 33, "en": "Are Deli floors, walls, drains, and surfaces clean and free of food debris?", "es": "¿Los pisos, paredes, drenajes y superficies del Deli se encuentran limpios y sin restos de comida?"}, {"n": 34, "en": "Are restrooms clean?", "es": "¿Los baños se encuentran limpios?"}, {"n": 35, "en": "Is the three-compartment sink used correctly, with degreasing detergent in the first compartment, water for rinsing in the second, and sanitizer in the third?", "es": "¿Se utiliza correctamente el fregadero de tres compartimientos utilizando jabón desengrasante en el primero, agua para enjuagar en el segundo y sanitizante en el tercero?"}, {"n": 36, "en": "Are all chemical products properly labeled?", "es": "¿Todos los productos químicos se encuentran etiquetados?"}, {"n": 37, "en": "Is sanitizer used for wiping cloths?", "es": "¿Utilizan sanitizante para los trapos?"}, {"n": 38, "en": "Is all trash removed at the end of the day?", "es": "¿Al final del día se sacan todas las basuras?"}]}, {"en": "GMPs & Personal Hygiene", "es": "Buenas Prácticas de Manufactura (BPM) e Higiene Personal", "temps": null, "items": [{"n": 39, "en": "Does the staff comply with handwashing, hair restraint, and personal hygiene requirements?", "es": "¿El personal cumple con lavado de manos, protección del cabello y normas de higiene?"}, {"n": 40, "en": "Does the staff follow the rules prohibiting jewelry, requiring short fingernails and clean uniforms or clothing, and prohibiting eating, smoking, and chewing gum in food preparation areas?", "es": "¿El personal respeta las reglas de no usar joyería, traer uñas cortas, uniforme o ropa limpia, no comer, no fumar y no mascar chicle en el area de preparación de alimentos?"}]}, {"en": "Inventory & Documentation", "es": "Inventario y Documentación", "temps": null, "items": [{"n": 43, "en": "Is inventory of EPPF products conducted and recorded at least twice per week?", "es": "¿Se realiza y registra el inventario de productos EPPF por lo menos 2 veces por semana?"}, {"n": 45, "en": "Are waste, returns, and customer complaints documented?", "es": "¿Se documentan desperdicios (waste), devoluciones y quejas?"}, {"n": 46, "en": "Is the cleaning of all areas monitored and recorded on a log that includes the date, time, and name of the person who performed the cleaning?", "es": "¿Se lleva un monitoreo de la limpieza de todas las áreas en una hoja con hora, fecha y persona que la realizó?"}]}, {"en": "Training and Customer Service", "es": "Entrenamiento y Atención al Cliente", "temps": null, "items": [{"n": 47, "en": "Does the staff know the food preparation procedures?", "es": "¿El personal conoce los procedimientos de preparación?"}, {"n": 49, "en": "Does the staff understand basic safety rules, including slip and fall prevention, fire extinguisher use, and proper lifting techniques?", "es": "¿El personal conoce las reglas básicas de seguridad, incluyendo resbalones, caídas, extinguidores y cómo levantar objetos pesados?"}, {"n": 50, "en": "Does the staff know how to handle a conflict with a customer?", "es": "¿El personal sabe qué hacer en caso de tener un conflicto con algún cliente?"}]}]};
 const TEMPS = {
   cooler: {en:"Walk-in cooler",es:"Cámara fría",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
   case:   {en:"Deli display case",es:"Vitrina de deli",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
@@ -214,66 +262,13 @@ const TEMPS = {
   hot:    {en:"Hot case / bain-marie",es:"Vitrina caliente / baño maría",rule:"140–150°F",ok:v=>v>=135},
   reheat: {en:"Reheated item (internal)",es:"Producto recalentado (interno)",rule:"167°F for 15 sec",rules:"167°F por 15 seg",ok:v=>v>=167}
 };
-
-/* Checklists — built from the Quality & Food Safety audit (audit question numbers in "ref") */
-const LISTS = {
-  AM: [
-    {en:"Receiving & storage",es:"Recepción y almacenamiento",temps:["cooler","freezer"],items:[
-      {id:"am1",ref:"1, 9",en:"Receiving area is clean, clear of clutter, and free of pests.",es:"El área de recepción está limpia, despejada y libre de plagas."},
-      {id:"am2",ref:"2–5, 7",en:"Today's deliveries checked: quantities, temperatures, dates and labels. Damages or shortages reported.",es:"Entregas de hoy revisadas: cantidades, temperaturas, fechas y etiquetas. Daños o faltantes reportados."},
-      {id:"am3",ref:"6, 8, 12, 13",en:"Product put away in its assigned spot, off the floor, rotated FIFO.",es:"Producto guardado en su lugar asignado, fuera del piso y rotado PEPS (FIFO)."},
-      {id:"am4",ref:"16, 17",en:"Everything in coolers is labeled and dated. Rejected product is marked and set apart.",es:"Todo en las cámaras está etiquetado y fechado. El producto rechazado está marcado y separado."},
-      {id:"am5",ref:"18",en:"Storage areas are free of personal items and things that don't belong.",es:"Las áreas de almacenamiento no tienen artículos personales ni cosas fuera de lugar."}
-    ]},
-    {en:"Product quality",es:"Calidad del producto",temps:["case","hot"],items:[
-      {id:"am6",ref:"20",en:"Nothing on the floor is past its shelf life.",es:"Ningún producto en piso está fuera de su vida de anaquel."},
-      {id:"am7",ref:"19, 23",en:"Product looks, smells and tastes right. No spoilage or foreign material.",es:"El producto tiene buen aspecto, olor y sabor. Sin descomposición ni materia extraña."},
-      {id:"am8",ref:"21, 22",en:"Hot case checked. Anything under 135°F was reheated or pulled, and written down.",es:"Vitrina caliente revisada. Todo lo que estaba bajo 135°F se recalentó o retiró, y se anotó."}
-    ]},
-    {en:"Food prep",es:"Preparación de alimentos",items:[
-      {id:"am9",ref:"25",en:"Product is thawing only in the cooler.",es:"El producto se descongela solo en refrigeración."},
-      {id:"am10",ref:"26, 28",en:"Raw and ready-to-eat foods are kept apart. Allergens are separated.",es:"Crudos y listos para comer separados. Alérgenos separados."},
-      {id:"am11",ref:"27",en:"Utensils, containers and equipment are clean and working.",es:"Utensilios, recipientes y equipo limpios y funcionando."},
-      {id:"am12",ref:"35, 37",en:"3-compartment sink set up (wash, rinse, sanitize) and sanitizer buckets ready for cloths.",es:"Tarja de 3 compartimentos lista (lavar, enjuagar, desinfectar) y cubetas con desinfectante para trapos."}
-    ]},
-    {en:"People & safety",es:"Personal y seguridad",items:[
-      {id:"am13",ref:"39, 40",en:"Staff: hands washed, hairnets on, no jewelry, clean uniforms, no eating or gum in prep areas.",es:"Personal: manos lavadas, redes puestas, sin joyería, uniformes limpios, sin comer ni chicle en áreas de preparación."},
-      {id:"am14",ref:"42",en:"Walkways are clear. No wet floors, boxes or other hazards.",es:"Pasillos despejados. Sin pisos mojados, cajas u otros peligros."},
-      {id:"am15",ref:"34",en:"Restrooms are clean and stocked.",es:"Baños limpios y surtidos."},
-      {id:"am16",ref:"48",en:"Opening huddle held: today's customer service focus shared.",es:"Junta de apertura hecha: se compartió el enfoque de servicio al cliente de hoy."}
-    ]},
-    {en:"Orders & paperwork",es:"Pedidos y registros",items:[
-      {id:"am17",ref:"44",en:"Commissary (EPPF) order sent before 12:00 p.m. Shortages communicated.",es:"Pedido al Comisariato (EPPF) enviado antes de las 12:00 p.m. Faltantes comunicados."},
-      {id:"am18",ref:"43",en:"EPPF inventory counted and recorded (Monday & Thursday; N/A other days).",es:"Inventario de EPPF contado y registrado (lunes y jueves; N/A otros días)."}
-    ]}
-  ],
-  PM: [
-    {en:"Temperatures & quality",es:"Temperaturas y calidad",temps:["cooler","case","freezer","hot","reheat"],items:[
-      {id:"pm1",ref:"21, 22",en:"Hot case checked. Anything under 135°F was reheated or pulled, and written down.",es:"Vitrina caliente revisada. Todo lo que estaba bajo 135°F se recalentó o retiró, y se anotó."},
-      {id:"pm2",ref:"29",en:"Reheated food reaches 167°F inside for 15 seconds.",es:"La comida recalentada llega a 167°F por dentro durante 15 segundos."},
-      {id:"pm3",ref:"20, 24",en:"Nothing past shelf life. Product is looked over before it's served.",es:"Nada fuera de vida de anaquel. El producto se revisa antes de servirse."},
-      {id:"pm4",ref:"12, 16",en:"Afternoon restocks are rotated FIFO and labeled with dates.",es:"Los surtidos de la tarde están rotados PEPS (FIFO) y etiquetados con fecha."}
-    ]},
-    {en:"Closing the deli",es:"Cierre del deli",items:[
-      {id:"pm5",ref:"31, 16",en:"Food saved for tomorrow was cooled quickly, covered, labeled and dated.",es:"La comida guardada para mañana se enfrió rápido, se tapó, etiquetó y fechó."},
-      {id:"pm6",ref:"30",en:"Service station and counter cleaned.",es:"Estación de servicio y mostrador limpios."},
-      {id:"pm7",ref:"32",en:"Tables, prep areas and equipment cleaned and sanitized.",es:"Mesas, áreas de preparación y equipo limpios y desinfectados."},
-      {id:"pm8",ref:"33",en:"Floors, walls and drains clean, no food debris.",es:"Pisos, paredes y coladeras limpios, sin residuos de comida."},
-      {id:"pm9",ref:"14, 15",en:"Coolers and freezers are clean inside.",es:"Cámaras frías y congeladores limpios por dentro."}
-    ]},
-    {en:"Chemicals & trash",es:"Químicos y basura",items:[
-      {id:"pm10",ref:"36",en:"Chemicals are labeled and stored away from food.",es:"Químicos etiquetados y guardados lejos de la comida."},
-      {id:"pm11",ref:"38",en:"All trash taken out before close.",es:"Toda la basura sacada antes del cierre."},
-      {id:"pm12",ref:"34",en:"Restrooms are clean and stocked.",es:"Baños limpios y surtidos."}
-    ]},
-    {en:"People & paperwork",es:"Personal y registros",items:[
-      {id:"pm13",ref:"39, 40",en:"Staff: hands washed, hairnets on, no jewelry, clean uniforms, no eating or gum in prep areas.",es:"Personal: manos lavadas, redes puestas, sin joyería, uniformes limpios, sin comer ni chicle en áreas de preparación."},
-      {id:"pm14",ref:"42",en:"Walkways are clear. No wet floors, boxes or other hazards.",es:"Pasillos despejados. Sin pisos mojados, cajas u otros peligros."},
-      {id:"pm15",ref:"46",en:"Cleaning log filled in with date, time and name.",es:"Bitácora de limpieza llenada con fecha, hora y nombre."},
-      {id:"pm16",ref:"45",en:"Waste scanned today. Returns and customer complaints written down.",es:"Merma escaneada hoy. Devoluciones y quejas de clientes anotadas."}
-    ]}
-  ]
-};
+const SCALE = [
+  {en:["Unsatisfactory","Fails to meet job expectations; immediate improvement is required."],es:["Insatisfactorio","No cumple con las expectativas del puesto; requiere una mejora inmediata."]},
+  {en:["Needs Improvement","Partially meets expectations; requires additional supervision or training."],es:["Necesita mejora","Cumple parcialmente con las expectativas; requiere supervisión o capacitación adicional."]},
+  {en:["Satisfactory","Meets expectations and requirements."],es:["Satisfactorio / Bueno","Cumple con las expectativas y requisitos."]},
+  {en:["Very Good","Meets expectations and occasionally exceeds them."],es:["Muy bueno","Cumple con las expectativas y ocasionalmente las supera."]},
+  {en:["Excellent","Exceeds expectations."],es:["Excelente","Supera las expectativas."]}
+];
 const HANDOFF = [
   {k:"staff",en:"Callouts & staffing",es:"Faltas y personal",ph_en:"Who called out, who's covering, who's leaving early",ph_es:"Quién faltó, quién cubre, quién sale temprano"},
   {k:"orders",en:"Deliveries & orders",es:"Entregas y pedidos",ph_en:"Deliveries still coming, orders pending, shortages",ph_es:"Entregas pendientes, pedidos por llegar, faltantes"},
@@ -282,28 +277,30 @@ const HANDOFF = [
   {k:"other",en:"Other notes",es:"Otras notas",ph_en:"Anything else they should know",ph_es:"Cualquier otra cosa que deban saber"}
 ];
 const T = {
-  en:{title:"Daily Manager Check",sub:"Vista Markets · Shift handoff",tabForm:"Today's shift",tabHist:"History",store:"Store",date:"Date",shift:"Shift",am:"Morning",amSub:"Opening → handoff at mid-day",pm:"Afternoon",pmSub:"Mid-day → closing",manager:"Manager on shift",
-    gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",by:"by",submittedAt:"submitted",
-    fixesLeft:"Marked Fix",received:"Received",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
-    ok:"OK",fix:"Fix",na:"N/A",fixNote:"What's wrong and what was done?",auditRef:"Audit #",
-    temps:"Temperatures",outRange:"Out of range. Correct it and note it in a Fix item.",
-    handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Write what the next manager needs to know. Items marked Fix are added for them automatically.",autoFix:"Will be passed on as Fix:",
+  en:{title:"Daily Manager Check",sub:"Quality & Food Safety · Shift handoff",tabForm:"Today's shift",tabHist:"History",store:"Store",date:"Date",shift:"Shift",am:"Morning",amSub:"Opening → handoff at mid-day",pm:"Afternoon",pmSub:"Mid-day → closing",manager:"Manager on shift",scale:"Grading scale ▾",section:"Section",
+    gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",submittedAt:"submitted",
+    needsAction:"Needs action (scored 1–2)",tempsOut:"Temperatures out of range",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
+    na:"N/A",addNote:"+ Add observation",hideNote:"− Hide observation",obs:"Observation",noteReq:"Scored 1–2: write what's wrong and what was done.",
+    outRange:"Out of range. Correct it and note it below.",photos:"Photos",addPhoto:"Add photo",uploading:"Uploading…",phOff:"Photo uploads aren't available right now.",phErr:"Photo didn't upload: ",phWait:"Wait for photos to finish uploading.",remove:"Remove photo",
+    results:"Shift results",final:"Shift grade",finalSub:"Average of section scores",noFlags:"Nothing scored 1 or 2.",
+    handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Write what the next manager needs to know. Items scored 1–2 and bad temperatures are passed on automatically.",
     submit:"Submit shift",copy:"Copy summary",clear:"Clear this shift",clearQ:"Clear every answer for this shift?",clearYes:"Clear",keep:"Keep",
-    needAll:n=>`${n} item${n===1?"":"s"} still need an answer.`,needMgr:"Type the manager's name.",needFixNote:"Add a note to every item marked Fix.",saving:"Submitting…",saved:"Shift submitted. The next manager will see your handoff.",dup:"This shift was already submitted for this store and date.",saveErr:"Couldn't submit: ",noDb:"The form isn't connected to the database. Use Copy summary for now.",copied:"Summary copied.",copyErr:"Copy blocked. Select the text below and copy it.",
+    needAll:n=>`${n} question${n===1?"":"s"} still need a grade or N/A.`,needMgr:"Type the manager's name.",needNotes:"Add an observation to every question scored 1 or 2.",saving:"Submitting…",saved:"Shift submitted. The next manager will see your handoff.",dup:"This shift was already submitted for this store and date.",saveErr:"Couldn't submit: ",noDb:"The form isn't connected to the database. Use Copy summary for now.",copied:"Summary copied.",copyErr:"Copy blocked. Select the text below and copy it.",
     doneTitle:"This shift is already submitted",doneBody:(m,t)=>`Submitted by ${m||"—"} at ${t}. To make changes, contact the office.`,
-    allStores:"All stores",refresh:"Refresh",loading:"Loading…",noHist:"No shifts submitted yet for this store.",histOff:"History isn't connected.",back:"← Back",notReceived:"Not received yet",okPct:"OK",
-    handoff:"Handoff",checks:"Checks",tempsH:"Temperatures"},
-  es:{title:"Revisión Diaria del Gerente",sub:"Vista Markets · Entrega de turno",tabForm:"Turno de hoy",tabHist:"Historial",store:"Tienda",date:"Fecha",shift:"Turno",am:"Mañana",amSub:"Apertura → entrega a mediodía",pm:"Tarde",pmSub:"Mediodía → cierre",manager:"Gerente en turno",
-    gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",by:"por",submittedAt:"enviado",
-    fixesLeft:"Marcado para corregir",received:"Recibido",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
-    ok:"OK",fix:"Corregir",na:"N/A",fixNote:"¿Qué está mal y qué se hizo?",auditRef:"Auditoría #",
-    temps:"Temperaturas",outRange:"Fuera de rango. Corrígelo y anótalo en un punto marcado Corregir.",
-    handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Escribe lo que el siguiente gerente necesita saber. Los puntos marcados Corregir se le pasan automáticamente.",autoFix:"Se pasará como Corregir:",
+    allStores:"All stores",refresh:"Refresh",loading:"Loading…",noHist:"No shifts submitted yet.",histOff:"History isn't connected.",back:"← Back",notReceived:"Not received yet",
+    handoff:"Handoff",tempsH:"Temperatures",graded:"graded"},
+  es:{title:"Revisión Diaria del Gerente",sub:"Calidad y Seguridad Alimentaria · Entrega de turno",tabForm:"Turno de hoy",tabHist:"Historial",store:"Tienda",date:"Fecha",shift:"Turno",am:"Mañana",amSub:"Apertura → entrega a mediodía",pm:"Tarde",pmSub:"Mediodía → cierre",manager:"Gerente en turno",scale:"Escala de evaluación ▾",section:"Sección",
+    gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",submittedAt:"enviado",
+    needsAction:"Requiere acción (calificación 1–2)",tempsOut:"Temperaturas fuera de rango",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
+    na:"N/A",addNote:"+ Agregar observación",hideNote:"− Ocultar observación",obs:"Observación",noteReq:"Calificación 1–2: escribe qué está mal y qué se hizo.",
+    outRange:"Fuera de rango. Corrígelo y anótalo abajo.",photos:"Fotos",addPhoto:"Agregar foto",uploading:"Subiendo…",phOff:"La subida de fotos no está disponible ahora.",phErr:"La foto no se subió: ",phWait:"Espera a que terminen de subir las fotos.",remove:"Quitar foto",
+    results:"Resultados del turno",final:"Calificación del turno",finalSub:"Promedio de las secciones",noFlags:"Nada calificado con 1 o 2.",
+    handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Escribe lo que el siguiente gerente necesita saber. Los puntos con 1–2 y las temperaturas malas se pasan automáticamente.",
     submit:"Enviar turno",copy:"Copiar resumen",clear:"Borrar este turno",clearQ:"¿Borrar todas las respuestas de este turno?",clearYes:"Borrar",keep:"Conservar",
-    needAll:n=>`Faltan ${n} punto${n===1?"":"s"} por contestar.`,needMgr:"Escribe el nombre del gerente.",needFixNote:"Agrega una nota a cada punto marcado Corregir.",saving:"Enviando…",saved:"Turno enviado. El siguiente gerente verá tu entrega.",dup:"Este turno ya se envió para esta tienda y fecha.",saveErr:"No se pudo enviar: ",noDb:"El formulario no está conectado a la base de datos. Usa Copiar resumen por ahora.",copied:"Resumen copiado.",copyErr:"No se pudo copiar. Selecciona el texto de abajo y cópialo.",
+    needAll:n=>`Faltan ${n} pregunta${n===1?"":"s"} por calificar o marcar N/A.`,needMgr:"Escribe el nombre del gerente.",needNotes:"Agrega una observación a cada pregunta calificada con 1 o 2.",saving:"Enviando…",saved:"Turno enviado. El siguiente gerente verá tu entrega.",dup:"Este turno ya se envió para esta tienda y fecha.",saveErr:"No se pudo enviar: ",noDb:"El formulario no está conectado a la base de datos. Usa Copiar resumen por ahora.",copied:"Resumen copiado.",copyErr:"No se pudo copiar. Selecciona el texto de abajo y cópialo.",
     doneTitle:"Este turno ya fue enviado",doneBody:(m,t)=>`Enviado por ${m||"—"} a las ${t}. Para hacer cambios, contacta a la oficina.`,
-    allStores:"Todas las tiendas",refresh:"Actualizar",loading:"Cargando…",noHist:"Aún no hay turnos enviados para esta tienda.",histOff:"El historial no está conectado.",back:"← Volver",notReceived:"Aún no recibido",okPct:"OK",
-    handoff:"Entrega",checks:"Revisión",tempsH:"Temperaturas"}
+    allStores:"Todas las tiendas",refresh:"Actualizar",loading:"Cargando…",noHist:"Aún no hay turnos enviados.",histOff:"El historial no está conectado.",back:"← Volver",notReceived:"Aún no recibido",
+    handoff:"Entrega",tempsH:"Temperaturas",graded:"calificadas"}
 };
 
 const $ = id => document.getElementById(id);
@@ -312,45 +309,49 @@ const todayStr = () => { const d=new Date(); return new Date(d-d.getTimezoneOffs
 const prevDay = s => { const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); };
 const fmtTime = iso => { try{ return new Date(iso).toLocaleTimeString(lang==="es"?"es-MX":"en-US",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
 const fmtDay = s => { try{ return new Date(s+"T12:00:00").toLocaleDateString(lang==="es"?"es-MX":"en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(e){ return s; } };
-const store = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
+const gColor = v => v==null||isNaN(v) ? "var(--na)" : `var(--g${Math.min(5,Math.max(1,Math.round(v)))})`;
+const fmt = v => v==null||isNaN(v) ? "–" : v.toFixed(2);
+const ls = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
 
-let lang = store.get("dmc-lang")==="es" ? "es" : "en";
-let ctx = { store: store.get("dmc-store")||"", date: todayStr(), shift: "" };
-let st = blank();
-let prevRec = null, curRec = null;
-function blank(){ return {manager:"",ans:{},notes:{},temps:{},hand:{}}; }
-const draftKey = () => `dmc-draft:${ctx.store}:${ctx.date}:${ctx.shift}`;
-function loadDraft(){ st=blank(); const d=store.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); }catch(e){} } }
-let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>store.set(draftKey(),JSON.stringify(st)),250); }
-const allItems = sh => LISTS[sh].flatMap(s=>s.items);
-const findItem = id => [...LISTS.AM,...LISTS.PM].flatMap(s=>s.items).find(i=>i.id===id);
+let lang = ls.get("dmc-lang")==="es" ? "es" : "en";
+let ctx = { store: ls.get("dmc-store")||"", date: todayStr(), shift: ls.get("dmc-shift-date")===todayStr() ? (ls.get("dmc-shift")||"") : "" };
+let st = blank(), prevRec, curRec = null;
+function blank(){ return {manager:"",grades:{},notes:{},temps:{},hand:{},photos:{}}; }
+const draftKey = () => `dmc2:${ctx.store}:${ctx.date}:${ctx.shift}`;
+function loadDraft(){ st=blank(); const d=ls.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); }catch(e){} } }
+let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>ls.set(draftKey(),JSON.stringify(st)),250); }
+const qOf = sh => LISTS[sh].flatMap(s=>s.items);
+const isLow = g => g===1||g===2;
+const view = () => curRec ? curRec.data : st;   // what the checklist shows
 
-/* ---------- header / text ---------- */
+function compute(sh, grades){
+  const secs=LISTS[sh].map(s=>{ const v=s.items.map(i=>grades[i.n]).filter(x=>typeof x==="number"); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; });
+  const h=secs.filter(v=>v!=null); return {secs, final: h.length? h.reduce((a,b)=>a+b,0)/h.length : null};
+}
+function badTemps(sh, temps){ return LISTS[sh].flatMap(s=>s.temps||[]).filter(k=>temps&&temps[k]!==undefined&&temps[k]!==""&&!isNaN(+temps[k])&&!TEMPS[k].ok(+temps[k])); }
+
+/* ---------- text ---------- */
 function applyText(){
   const t=T[lang]; document.documentElement.lang=lang;
   const set=(id,v)=>{ const e=$(id); if(e) e.textContent=v; };
   set("t-title",t.title); set("t-sub",t.sub); set("tab-form",t.tabForm); set("tab-hist",t.tabHist);
-  set("l-store",t.store); set("l-date",t.date); set("l-shift",t.shift); set("l-am",t.am); set("l-am-sub",t.amSub); set("l-pm",t.pm); set("l-pm-sub",t.pmSub); set("l-manager",t.manager);
-  set("h-refresh",t.refresh);
+  set("l-store",t.store); set("l-date",t.date); set("l-shift",t.shift); set("l-am",t.am); set("l-am-sub",t.amSub); set("l-pm",t.pm); set("l-pm-sub",t.pmSub); set("l-manager",t.manager); set("l-scale",t.scale); set("h-refresh",t.refresh);
   $("lang-en").setAttribute("aria-pressed",lang==="en"); $("lang-es").setAttribute("aria-pressed",lang==="es");
-  fillStoreSelects();
-}
-function fillStoreSelects(){
+  $("scale-list").innerHTML=SCALE.map((s,i)=>`<div class="scale-row"><span class="chip" style="background:var(--g${i+1})">${i+1}</span><span><b>${esc(s[lang][0])}</b> — ${esc(s[lang][1])}</span></div>`).join("");
   $("f-store").innerHTML=`<option value="">—</option>`+STORES.map(s=>`<option ${s===ctx.store?"selected":""}>${s}</option>`).join("");
   const hv=$("h-store").value||ctx.store||"";
-  $("h-store").innerHTML=`<option value="">${T[lang].allStores}</option>`+STORES.map(s=>`<option ${s===hv?"selected":""}>${s}</option>`).join("");
+  $("h-store").innerHTML=`<option value="">${t.allStores}</option>`+STORES.map(s=>`<option ${s===hv?"selected":""}>${s}</option>`).join("");
 }
 
 /* ---------- render shift ---------- */
 function renderAll(){
   const t=T[lang];
-  $("f-date").value=ctx.date; $("f-manager").value=st.manager||"";
+  $("f-date").value=ctx.date; $("f-manager").value=curRec?(curRec.manager||""):(st.manager||""); $("f-manager").disabled=!!curRec;
   $("sh-AM").setAttribute("aria-pressed",ctx.shift==="AM"); $("sh-PM").setAttribute("aria-pressed",ctx.shift==="PM");
-  const ready = ctx.store && ctx.date && ctx.shift;
-  $("gate").hidden=!!ready; $("gate").textContent=t.gate;
-  $("shift-body").hidden=!ready; $("prog").hidden=!ready;
+  const ready=ctx.store&&ctx.date&&ctx.shift;
+  $("gate").hidden=!!ready; $("gate").textContent=t.gate; $("shift-body").hidden=!ready; $("prog").hidden=!ready||!$("view-hist").hidden;
   if(!ready) return;
-  renderHandin(); renderChecklist(); renderHandout(); refreshProgress();
+  renderHandin(); renderChecklist(); renderHandout(); refresh();
 }
 
 function renderHandin(){
@@ -358,128 +359,180 @@ function renderHandin(){
   const title = ctx.shift==="PM" ? t.fromAM : t.fromPM;
   if(prevRec===undefined){ el.innerHTML=`<h2>${title}</h2><p class="empty">${t.loading}</p>`; return; }
   if(!prevRec){ el.innerHTML=`<h2>${title}</h2><p class="meta">${t.noHand}</p><p class="empty" style="margin:0">${sb?t.noHandSub:t.noDb}</p>`; return; }
-  const d=prevRec.data||{}, h=d.hand||{};
+  const d=prevRec.data||{}, h=d.hand||{}, sh=prevRec.shift;
   const rows=HANDOFF.filter(f=>h[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(h[f.k])}</span></div>`).join("");
-  const fixes=Object.keys(d.ans||{}).filter(k=>d.ans[k]==="fix").map(k=>{ const it=findItem(k); return `<li>${esc(it?it[lang]:k)}${d.notes&&d.notes[k]?` — <i>${esc(d.notes[k])}</i>`:""}</li>`; }).join("");
-  const badT=Object.keys(d.temps||{}).filter(k=>TEMPS[k]&&d.temps[k]!==""&&!TEMPS[k].ok(+d.temps[k])).map(k=>`<li>${esc(TEMPS[k][lang])}: ${esc(d.temps[k])}°F</li>`).join("");
+  const low=qOf(sh).filter(i=>isLow((d.grades||{})[i.n])).map(i=>`<li><b>#${i.n} (${d.grades[i.n]})</b> ${esc(i[lang])}${d.notes&&d.notes[i.n]?` — <i>${esc(d.notes[i.n])}</i>`:""}</li>`).join("");
+  const bt=badTemps(sh,d.temps).map(k=>`<li>${esc(TEMPS[k][lang])}: <b>${esc(d.temps[k])}°F</b></li>`).join("");
+  const ph=Object.values(d.photos||{}).flat();
   const ack = prevRec.received_by
     ? `<div class="ack"><span class="ack-done">✓ ${t.receivedBy} ${esc(prevRec.received_by)} · ${fmtTime(prevRec.received_at)}</span></div>`
     : `<div class="ack"><input type="text" id="ack-name" placeholder="${t.yourName}" value="${esc(st.manager||"")}"><button class="btn primary" id="b-ack">${t.markReceived}</button><span class="status" id="ack-status" style="margin:0;width:100%"></span></div>`;
   el.innerHTML=`<h2>${title}</h2>
-    <p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)}</p>
+    <p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)} · ${t.final}: <b style="color:${gColor(prevRec.final_grade)}">${fmt(prevRec.final_grade)}</b></p>
     <div class="hn">${rows||`<span class="empty">—</span>`}
-    ${fixes||badT?`<div class="hn-row"><b>${t.fixesLeft}</b><span><ul class="fixlist">${fixes}${badT}</ul></span></div>`:""}</div>${ack}`;
+      ${low?`<div class="hn-row"><b>${t.needsAction}</b><span><ul class="fixlist">${low}</ul></span></div>`:""}
+      ${bt?`<div class="hn-row"><b>${t.tempsOut}</b><span><ul class="fixlist">${bt}</ul></span></div>`:""}
+      ${ph.length?`<div class="hn-row"><b>${t.photos}</b><span class="ph-row">${ph.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</span></div>`:""}
+    </div>${ack}`;
   const b=$("b-ack"); if(b) b.onclick=ackPrev;
 }
 
 function renderChecklist(){
-  const t=T[lang], secs=LISTS[ctx.shift];
-  const done = !!curRec;
+  const t=T[lang], v=view(), done=!!curRec, dis=done?"disabled":"";
   $("already").hidden=!done;
   if(done) $("already").innerHTML=`<div class="done-banner"><b>${t.doneTitle}</b>${esc(t.doneBody(curRec.manager,fmtTime(curRec.created_at)))}</div>`;
-  $("checklist").innerHTML=secs.map((s,si)=>`
-    <section class="card">
-      <div class="sec-head"><h2>${esc(s[lang])}</h2><span id="cnt-${si}"></span></div>
-      ${s.temps?`<div class="temps">${s.temps.map(k=>{const tp=TEMPS[k]; const v=st.temps[k]??""; return `
+  $("checklist").innerHTML=LISTS[ctx.shift].map((s,si)=>`
+    <section class="card sec" id="sec-${si}">
+      <div class="sec-head" data-sec="${si}" role="button" tabindex="0" aria-expanded="true">
+        <h2><small>${t.section} ${si+1}</small>${esc(s[lang])}</h2>
+        <div class="sec-meta"><b id="sa-${si}">–</b><span id="sc-${si}">0/${s.items.length}</span></div>
+      </div>
+      <div class="qs">
+      ${s.temps?`<div class="temps">${s.temps.map(k=>{const tp=TEMPS[k]; return `
         <div class="temp" id="tw-${k}"><label for="tp-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small>
-          <div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${k}" data-temp="${k}" value="${esc(v)}" ${done?"disabled":""}><span class="unit">°F</span></div>
-          <div class="flag" id="tf-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
-      ${s.items.map(it=>`
-        <div class="q" id="q-${it.id}">
-          <div class="q-text">${esc(it[lang])}</div>
-          <div class="ans" role="group">
-            <button class="abtn" data-id="${it.id}" data-v="ok" aria-pressed="false" ${done?"disabled":""}>${t.ok}</button>
-            <button class="abtn" data-id="${it.id}" data-v="fix" aria-pressed="false" ${done?"disabled":""}>${t.fix}</button>
-            <button class="abtn" data-id="${it.id}" data-v="na" aria-pressed="false" ${done?"disabled":""}>${t.na}</button>
+          <div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${k}" data-temp="${k}" value="${esc((v.temps||{})[k]??"")}" ${dis}><span class="unit">°F</span></div>
+          <div class="flagt" id="tf-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
+      ${s.items.map(it=>{ const k=it.n, note=(v.notes||{})[k]||""; return `
+        <div class="q" id="q-${k}">
+          <div class="q-text"><span class="q-num">${k}</span><span>${esc(it[lang])}</span></div>
+          <div class="grades" role="group" aria-label="Grade question ${k}">
+            ${[1,2,3,4,5].map(g=>`<button class="gbtn" data-k="${k}" data-v="${g}" aria-pressed="false" title="${esc(SCALE[g-1][lang][0])}" ${dis}>${g}</button>`).join("")}
+            <button class="gbtn na" data-k="${k}" data-v="na" aria-pressed="false" ${dis}>${t.na}</button>
           </div>
-          <div class="fixnote" id="fn-${it.id}" hidden><textarea id="n-${it.id}" rows="2" placeholder="${t.fixNote}" ${done?"disabled":""}>${esc(st.notes[it.id]||"")}</textarea></div>
-        </div>`).join("")}
+          ${done?"":`<button class="note-toggle" data-note="${k}" id="nt-${k}">${note?t.hideNote:t.addNote}</button>`}
+          <div class="note" id="nw-${k}" ${note?"":"hidden"}><textarea id="n-${k}" rows="2" placeholder="${t.obs}" ${dis}>${esc(note)}</textarea></div>
+          <div class="need" id="nr-${k}" hidden>${t.noteReq}</div>
+        </div>`;}).join("")}
+        <div class="photos"><span class="label">${t.photos}</span><div class="ph-row" id="phr-${si}"></div>
+          <input type="file" id="pf-${si}" accept="image/*" multiple hidden><div class="ph-msg" id="phm-${si}"></div></div>
+      </div>
     </section>`).join("");
-  Object.keys(TEMPS).forEach(k=>tempState(k));
+  LISTS[ctx.shift].forEach((s,si)=>renderPhotos(si));
 }
 
 function renderHandout(){
   const t=T[lang], done=!!curRec;
-  $("handout").hidden=done;
-  if(done){ $("handout").innerHTML=""; return; }
-  $("handout").innerHTML=`<h2>${ctx.shift==="AM"?t.handTitleAM:t.handTitlePM}</h2>
-    <p class="hint">${t.handHint}</p>
-    <div class="fields">${HANDOFF.map(f=>`<div><label class="label" for="h-${f.k}">${f[lang]}</label><textarea id="h-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}">${esc(st.hand[f.k]||"")}</textarea></div>`).join("")}
-      <div class="auto-fix" id="auto-fix" hidden></div></div>
+  $("handout").hidden=done; if(done){ $("handout").innerHTML=""; return; }
+  $("handout").innerHTML=`<h2>${ctx.shift==="AM"?t.handTitleAM:t.handTitlePM}</h2><p class="hint">${t.handHint}</p>
+    <div class="fields">${HANDOFF.map(f=>`<div><label class="label" for="h-${f.k}">${f[lang]}</label><textarea id="h-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}">${esc(st.hand[f.k]||"")}</textarea></div>`).join("")}</div>
     <div class="actions"><button class="btn primary" id="b-submit">${t.submit}</button><button class="btn" id="b-copy">${t.copy}</button><button class="btn danger" id="b-clear">${t.clear}</button></div>
     <div class="confirm" id="clear-confirm" hidden>${t.clearQ}<div class="actions" style="margin-top:8px"><button class="btn danger" id="b-clear-yes">${t.clearYes}</button><button class="btn" id="b-clear-no">${t.keep}</button></div></div>
     <div class="status" id="status" role="status"></div>`;
   $("b-submit").onclick=submit; $("b-copy").onclick=()=>copyText(summary());
   $("b-clear").onclick=()=>{$("clear-confirm").hidden=false;}; $("b-clear-no").onclick=()=>{$("clear-confirm").hidden=true;};
-  $("b-clear-yes").onclick=()=>{ store.del(draftKey()); st=blank(); renderAll(); window.scrollTo(0,0); };
+  $("b-clear-yes").onclick=()=>{ ls.del(draftKey()); st=blank(); renderAll(); window.scrollTo(0,0); };
 }
 
-function tempState(k){
-  const w=$("tw-"+k); if(!w) return; const raw=st.temps[k]; const has=raw!==undefined&&raw!==""&&!isNaN(+raw);
-  const good=has&&TEMPS[k].ok(+raw);
+function tempState(k,temps){
+  const w=$("tw-"+k); if(!w) return; const raw=(temps||{})[k]; const has=raw!==undefined&&raw!==""&&!isNaN(+raw); const good=has&&TEMPS[k].ok(+raw);
   w.classList.toggle("good",has&&good); w.classList.toggle("bad",has&&!good); $("tf-"+k).hidden=!(has&&!good);
 }
 
-function refreshProgress(){
-  if(!ctx.shift) return; const t=T[lang];
-  const ans = curRec ? (curRec.data.ans||{}) : st.ans;
-  const notes = curRec ? (curRec.data.notes||{}) : st.notes;
-  document.querySelectorAll(".abtn").forEach(b=>b.setAttribute("aria-pressed", String(ans[b.dataset.id]===b.dataset.v)));
-  allItems(ctx.shift).forEach(it=>{ const fn=$("fn-"+it.id); if(fn){ fn.hidden=ans[it.id]!=="fix"; if(curRec){ const ta=$("n-"+it.id); if(ta) ta.value=notes[it.id]||""; } } });
-  if(curRec) Object.keys(TEMPS).forEach(k=>{ const i=$("tp-"+k); if(i){ i.value=(curRec.data.temps||{})[k]??""; st.temps[k]=i.value; tempState(k);} });
-  const items=allItems(ctx.shift); const n=items.length; const a=items.filter(i=>ans[i.id]).length;
-  const ok=items.filter(i=>ans[i.id]==="ok").length, fx=items.filter(i=>ans[i.id]==="fix").length;
-  $("prog-bar").style.width=(a/n*100)+"%"; $("prog-txt").textContent=`${a} / ${n}`;
-  $("prog-ok").textContent=`${ok} ${t.ok}`; $("prog-fix").textContent=`${fx} ${t.fix}`;
-  LISTS[ctx.shift].forEach((s,si)=>{ const c=$("cnt-"+si); if(c) c.textContent=`${s.items.filter(i=>ans[i.id]).length}/${s.items.length}`; });
-  const af=$("auto-fix"); if(af){ const list=items.filter(i=>ans[i.id]==="fix"); af.hidden=!list.length; af.innerHTML=list.length?`<b>${t.autoFix}</b><ul class="fixlist">${list.map(i=>`<li>${esc(i[lang])}${notes[i.id]?` — <i>${esc(notes[i.id])}</i>`:""}</li>`).join("")}</ul>`:""; }
+function refresh(){
+  if(!ctx.shift) return; const t=T[lang], v=view(), grades=v.grades||{}, notes=v.notes||{};
+  document.querySelectorAll(".gbtn").forEach(b=>{ const g=grades[b.dataset.k], x=b.dataset.v; b.setAttribute("aria-pressed",String(x==="na"?g==="na":g===+x)); });
+  const {secs,final}=compute(ctx.shift,grades); let answered=0;
+  LISTS[ctx.shift].forEach((s,si)=>{
+    const c=s.items.filter(i=>grades[i.n]!=null).length; answered+=c;
+    $("sc-"+si).textContent=`${c}/${s.items.length}`; const el=$("sa-"+si); el.textContent=fmt(secs[si]); el.style.color=secs[si]==null?"var(--muted)":gColor(secs[si]);
+    s.items.forEach(i=>{ const low=isLow(grades[i.n]); $("q-"+i.n).classList.toggle("flag",low); const nr=$("nr-"+i.n); if(nr) nr.hidden=!(low&&!curRec&&!(notes[i.n]||"").trim());
+      if(low&&!curRec){ const w=$("nw-"+i.n); if(w&&w.hidden){ w.hidden=false; const nt=$("nt-"+i.n); if(nt) nt.textContent=t.hideNote; } } });
+    (s.temps||[]).forEach(k=>tempState(k,v.temps));
+  });
+  const n=qOf(ctx.shift).length;
+  $("prog-bar").style.width=(answered/n*100)+"%"; $("prog-txt").textContent=`${answered} / ${n} ${t.graded}`;
+  $("prog-live").textContent=fmt(final); $("prog-live").style.color=final==null?"var(--muted)":gColor(final);
+  const low=qOf(ctx.shift).filter(i=>isLow(grades[i.n])), bt=badTemps(ctx.shift,v.temps);
+  $("results").innerHTML=`<h2>${t.results}</h2>
+    <div class="final"><div class="final-num" style="color:${final==null?"var(--muted)":gColor(final)}">${fmt(final)}</div><div class="final-lbl">${t.final}<small>${t.finalSub}</small></div></div>
+    <div class="rows">${LISTS[ctx.shift].map((s,si)=>`<div class="rrow"><span>${si+1}. ${esc(s[lang])}</span><div class="mini"><i style="width:${secs[si]==null?0:secs[si]/5*100}%;background:${gColor(secs[si])}"></i></div><b style="color:${secs[si]==null?"var(--muted)":gColor(secs[si])}">${fmt(secs[si])}</b></div>`).join("")}</div>
+    <h3 style="margin-top:18px;font-size:17px">${t.needsAction}</h3>
+    <div class="flags">${low.length||bt.length? low.map(i=>`<div class="flag-item"><span class="chip" style="background:var(--g${grades[i.n]});width:26px;height:26px;font-size:15px">${grades[i.n]}</span><span><b>#${i.n}</b> ${esc(i[lang])}${notes[i.n]?`<br><span style="color:var(--muted)">${esc(notes[i.n])}</span>`:""}</span></div>`).join("")+bt.map(k=>`<div class="flag-item"><span class="chip" style="background:var(--g1);width:26px;height:26px;font-size:13px">°F</span><span><b>${esc(TEMPS[k][lang])}</b> ${esc(v.temps[k])}°F (${esc(TEMPS[k].rule)})</span></div>`).join("") : `<p class="empty" style="margin:0">${t.noFlags}</p>`}</div>`;
+}
+
+/* ---------- photos ---------- */
+let pending=0; const pendingBy={};
+function renderPhotos(si){
+  const row=$("phr-"+si); if(!row) return; const t=T[lang], done=!!curRec;
+  const ids=((view().photos||{})[si])||[];
+  let h=ids.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a>${done?"":`<button class="x" data-rm="${si}|${esc(p)}" aria-label="${t.remove}">×</button>`}</div>`).join("");
+  for(let i=0;i<(pendingBy[si]||0);i++) h+=`<div class="ph busy"><span class="spin">${t.uploading}</span></div>`;
+  if(sb&&!done) h+=`<button class="ph-add" data-addph="${si}"><span><b>+</b>${t.addPhoto}</span></button>`;
+  row.innerHTML=h||`<span class="empty">—</span>`;
+  const m=$("phm-"+si); if(m&&!m.classList.contains("err")) m.textContent=(!sb&&!done)?t.phOff:"";
+}
+function shrink(file){
+  return new Promise(res=>{ const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ const max=1600; let w=img.naturalWidth,h=img.naturalHeight; const r=Math.min(1,max/Math.max(w,h)); w=Math.round(w*r); h=Math.round(h*r);
+      const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); URL.revokeObjectURL(url); c.toBlob(b=>res(b&&b.size?b:file),"image/jpeg",0.82); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); res(file); }; img.src=url; });
+}
+async function addPhotos(si,files){
+  const t=T[lang], m=$("phm-"+si); m.classList.remove("err"); m.textContent="";
+  for(const f of files){
+    pending++; pendingBy[si]=(pendingBy[si]||0)+1; renderPhotos(si);
+    try{
+      const blob=await shrink(f); const type=blob.type==="image/png"?"image/png":"image/jpeg";
+      const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
+      const path=`daily/${ctx.store}/${ctx.date}/${ctx.shift}-${id}.${type==="image/png"?"png":"jpg"}`;
+      const {error}=await sb.storage.from(CONFIG.BUCKET).upload(path,blob,{contentType:type,upsert:false});
+      if(error) throw error;
+      (st.photos[si]=st.photos[si]||[]).push(path); saveDraft();
+    }catch(e){ m.classList.add("err"); m.textContent=t.phErr+((e&&e.message)||"error"); }
+    finally{ pending--; pendingBy[si]--; renderPhotos(si); }
+  }
 }
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
-  const b=e.target.closest(".abtn"); if(!b||curRec) return;
-  const id=b.dataset.id, v=b.dataset.v; st.ans[id] = st.ans[id]===v ? undefined : v; if(!st.ans[id]) delete st.ans[id];
-  saveDraft(); refreshProgress();
-  if(st.ans[id]==="fix"){ const ta=$("n-"+id); if(ta&&!ta.value) ta.focus(); }
+  const g=e.target.closest(".gbtn");
+  if(g&&!curRec){ const k=g.dataset.k, v=g.dataset.v==="na"?"na":+g.dataset.v; if(st.grades[k]===v) delete st.grades[k]; else st.grades[k]=v; saveDraft(); refresh(); if(isLow(st.grades[k])){ const ta=$("n-"+k); if(ta&&!ta.value) ta.focus(); } return; }
+  const nt=e.target.closest(".note-toggle"); if(nt){ const k=nt.dataset.note, w=$("nw-"+k); w.hidden=!w.hidden; nt.textContent=w.hidden?T[lang].addNote:T[lang].hideNote; if(!w.hidden) $("n-"+k).focus(); return; }
+  const a=e.target.closest("[data-addph]"); if(a){ $("pf-"+a.dataset.addph).click(); return; }
+  const x=e.target.closest("[data-rm]"); if(x){ e.preventDefault(); const [si,p]=x.dataset.rm.split("|"); st.photos[si]=(st.photos[si]||[]).filter(v=>v!==p); saveDraft(); renderPhotos(+si); return; }
+  const sh=e.target.closest(".sec-head"); if(sh) toggleSec(sh);
 });
+document.addEventListener("keydown",e=>{ const sh=e.target.closest&&e.target.closest(".sec-head"); if(sh&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggleSec(sh);} });
+function toggleSec(sh){ const s=sh.parentElement; s.classList.toggle("collapsed"); sh.setAttribute("aria-expanded",String(!s.classList.contains("collapsed"))); }
+document.addEventListener("change",e=>{ const id=e.target.id||""; if(id.startsWith("pf-")&&e.target.files.length){ addPhotos(+id.slice(3),[...e.target.files]); e.target.value=""; } });
 document.addEventListener("input",e=>{
-  const el=e.target, id=el.id||"";
-  if(id.startsWith("n-")){ const k=id.slice(2); if(el.value) st.notes[k]=el.value; else delete st.notes[k]; saveDraft(); clearTimeout(window._af); window._af=setTimeout(refreshProgress,400); return; }
-  if(el.dataset&&el.dataset.temp){ st.temps[el.dataset.temp]=el.value; tempState(el.dataset.temp); saveDraft(); return; }
+  const el=e.target, id=el.id||""; if(curRec) return;
+  if(id.startsWith("n-")){ const k=id.slice(2); if(el.value) st.notes[k]=el.value; else delete st.notes[k]; saveDraft(); clearTimeout(window._rf); window._rf=setTimeout(refresh,400); return; }
+  if(el.dataset&&el.dataset.temp){ st.temps[el.dataset.temp]=el.value; saveDraft(); clearTimeout(window._rt); window._rt=setTimeout(refresh,300); return; }
   if(id.startsWith("h-")&&id!=="h-store"){ st.hand[id.slice(2)]=el.value; saveDraft(); return; }
-  if(id==="f-manager"){ st.manager=el.value; saveDraft(); return; }
+  if(id==="f-manager"){ st.manager=el.value; saveDraft(); }
 });
-$("f-store").addEventListener("change",e=>{ ctx.store=e.target.value; store.set("dmc-store",ctx.store); switchShift(); });
+$("f-store").addEventListener("change",e=>{ ctx.store=e.target.value; ls.set("dmc-store",ctx.store); switchShift(); });
 $("f-date").addEventListener("change",e=>{ ctx.date=e.target.value||todayStr(); switchShift(); });
 $("sh-AM").onclick=()=>{ ctx.shift="AM"; switchShift(); };
 $("sh-PM").onclick=()=>{ ctx.shift="PM"; switchShift(); };
 $("lang-en").onclick=()=>setLang("en"); $("lang-es").onclick=()=>setLang("es");
-function setLang(l){ lang=l; store.set("dmc-lang",l); applyText(); renderAll(); if(!$("view-hist").hidden){ if(openId) showDetail(openId); else renderHist(); } }
-function setTab(w){ const f=w==="form"; $("view-form").hidden=!f; $("view-hist").hidden=f; $("prog").hidden=!f||!ctx.shift||!ctx.store; $("tab-form").setAttribute("aria-selected",f); $("tab-hist").setAttribute("aria-selected",!f); if(!f){ if(!$("h-store").value&&ctx.store) $("h-store").value=ctx.store; loadHist(); } window.scrollTo(0,0); }
+function setLang(l){ lang=l; ls.set("dmc-lang",l); applyText(); renderAll(); if(!$("view-hist").hidden){ if(openId) showDetail(openId); else renderHist(); } }
+function setTab(w){ const f=w==="form"; $("view-form").hidden=!f; $("view-hist").hidden=f; $("prog").hidden=!f||!(ctx.store&&ctx.shift); $("tab-form").setAttribute("aria-selected",f); $("tab-hist").setAttribute("aria-selected",!f); if(!f){ if(!$("h-store").value&&ctx.store) $("h-store").value=ctx.store; loadHist(); } window.scrollTo(0,0); }
 $("tab-form").onclick=()=>setTab("form"); $("tab-hist").onclick=()=>setTab("hist");
 
 async function switchShift(){
-  loadDraft();
-  prevRec=undefined; curRec=null; renderAll();
+  ls.set("dmc-shift",ctx.shift); ls.set("dmc-shift-date",ctx.date);
+  loadDraft(); prevRec=undefined; curRec=null; renderAll();
   if(!(ctx.store&&ctx.date&&ctx.shift)) return;
   if(!sb){ prevRec=null; renderHandin(); return; }
-  const key={...ctx};
-  const pDate = ctx.shift==="PM" ? ctx.date : prevDay(ctx.date), pShift = ctx.shift==="PM" ? "AM" : "PM";
+  const key=JSON.stringify(ctx);
+  const pDate=ctx.shift==="PM"?ctx.date:prevDay(ctx.date), pShift=ctx.shift==="PM"?"AM":"PM";
   const [p,c]=await Promise.all([
     sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",pDate).eq("shift",pShift).maybeSingle(),
     sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",ctx.date).eq("shift",ctx.shift).maybeSingle()
   ]);
-  if(key.store!==ctx.store||key.date!==ctx.date||key.shift!==ctx.shift) return;
-  prevRec = p.error ? null : (p.data||null);
-  curRec = c.error ? null : (c.data||null);
+  if(key!==JSON.stringify(ctx)) return;
+  prevRec=p.error?null:(p.data||null);
+  curRec=c.error?null:(c.data||null);
+  if(curRec){ curRec.data=curRec.data||{}; curRec.data.grades=curRec.data.grades||{}; }
   renderAll();
 }
 
 async function ackPrev(){
   const t=T[lang], nm=($("ack-name").value||"").trim(), s=$("ack-status");
   if(!nm){ s.textContent=t.needName; s.className="status err"; return; }
-  if(!sb||!prevRec) return;
-  $("b-ack").disabled=true;
+  if(!sb||!prevRec) return; $("b-ack").disabled=true;
   const {error}=await sb.rpc("ack_handoff",{p_id:prevRec.id,p_name:nm});
   if(error){ s.textContent=t.saveErr+error.message; s.className="status err"; $("b-ack").disabled=false; return; }
   prevRec.received_by=nm; prevRec.received_at=new Date().toISOString();
@@ -488,35 +541,36 @@ async function ackPrev(){
 }
 
 function setStatus(m,k){ const s=$("status"); if(s){ s.textContent=m||""; s.className="status"+(k?" "+k:""); } }
-
 async function submit(){
-  const t=T[lang], items=allItems(ctx.shift);
+  const t=T[lang], qs=qOf(ctx.shift);
   if(!(st.manager||"").trim()){ setStatus(t.needMgr,"err"); $("f-manager").focus(); return; }
-  const missing=items.filter(i=>!st.ans[i.id]);
-  if(missing.length){ setStatus(t.needAll(missing.length),"err"); const q=$("q-"+missing[0].id); if(q) q.scrollIntoView({block:"center",behavior:"smooth"}); return; }
-  const noNote=items.filter(i=>st.ans[i.id]==="fix"&&!(st.notes[i.id]||"").trim());
-  if(noNote.length){ setStatus(t.needFixNote,"err"); const ta=$("n-"+noNote[0].id); if(ta){ ta.scrollIntoView({block:"center",behavior:"smooth"}); ta.focus(); } return; }
+  const miss=qs.filter(i=>st.grades[i.n]==null);
+  if(miss.length){ setStatus(t.needAll(miss.length),"err"); $("q-"+miss[0].n).scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  const nn=qs.filter(i=>isLow(st.grades[i.n])&&!(st.notes[i.n]||"").trim());
+  if(nn.length){ setStatus(t.needNotes,"err"); const ta=$("n-"+nn[0].n); ta.scrollIntoView({block:"center",behavior:"smooth"}); ta.focus(); return; }
+  if(pending>0){ setStatus(t.phWait,"err"); return; }
   if(!sb){ setStatus(t.noDb,"err"); return; }
-  const ok=items.filter(i=>st.ans[i.id]==="ok").length, fx=items.filter(i=>st.ans[i.id]==="fix").length;
-  const temps={}; (LISTS[ctx.shift].flatMap(s=>s.temps||[])).forEach(k=>{ if(st.temps[k]!==undefined&&st.temps[k]!=="") temps[k]=+st.temps[k]; });
-  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),ok_count:ok,fix_count:fx,
-    data:{ans:st.ans,notes:st.notes,temps,hand:st.hand,lang,items:items.length}};
+  const {secs,final}=compute(ctx.shift,st.grades);
+  const temps={}; LISTS[ctx.shift].flatMap(s=>s.temps||[]).forEach(k=>{ if(st.temps[k]!==undefined&&st.temps[k]!=="") temps[k]=+st.temps[k]; });
+  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),
+    ok_count:qs.filter(i=>typeof st.grades[i.n]==="number").length, fix_count:qs.filter(i=>isLow(st.grades[i.n])).length+badTemps(ctx.shift,temps).length,
+    final_grade:final==null?null:Math.round(final*100)/100,
+    data:{form:"graded-v2",grades:st.grades,notes:st.notes,temps,hand:st.hand,photos:st.photos,sectionScores:secs,lang}};
   $("b-submit").disabled=true; setStatus(t.saving);
   const {data,error}=await sb.from(CONFIG.TABLE).insert(row).select().single();
   if(error){ setStatus(error.code==="23505"?t.dup:t.saveErr+error.message,"err"); $("b-submit").disabled=false; if(error.code==="23505") switchShift(); return; }
-  store.del(draftKey()); curRec=data; renderAll(); window.scrollTo(0,0);
+  ls.del(draftKey()); curRec=data; renderAll(); window.scrollTo(0,0);
   $("already").innerHTML=`<div class="done-banner"><b>✓ ${t.saved}</b></div>`;
 }
 
 function summary(rec){
-  const t=T[lang]; const r=rec||{store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager,data:{ans:st.ans,notes:st.notes,temps:st.temps,hand:st.hand}};
-  const d=r.data||{}; const items=allItems(r.shift);
-  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n`;
-  const ok=items.filter(i=>d.ans[i.id]==="ok").length, fx=items.filter(i=>d.ans[i.id]==="fix").length;
-  s+=`${ok} ${t.ok} · ${fx} ${t.fix}\n`;
+  const t=T[lang]; const r=rec||{store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager,data:st};
+  const d=r.data||{}, g=d.grades||{}, {secs,final}=compute(r.shift,g);
+  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n${t.final}: ${fmt(final)}\n\n`;
+  LISTS[r.shift].forEach((x,i)=>{ s+=`${i+1}. ${x[lang]}: ${fmt(secs[i])}\n`; });
   const tk=Object.keys(d.temps||{}).filter(k=>d.temps[k]!==""&&d.temps[k]!==undefined);
   if(tk.length) s+=`\n${t.tempsH}:\n`+tk.map(k=>`  ${TEMPS[k][lang]}: ${d.temps[k]}°F${TEMPS[k].ok(+d.temps[k])?"":" ⚠"}`).join("\n")+"\n";
-  const fl=items.filter(i=>d.ans[i.id]==="fix"); if(fl.length) s+=`\n${t.fix}:\n`+fl.map(i=>`  - ${i[lang]}${d.notes&&d.notes[i.id]?` — ${d.notes[i.id]}`:""}`).join("\n")+"\n";
+  const low=qOf(r.shift).filter(i=>isLow(g[i.n])); if(low.length) s+=`\n${t.needsAction}:\n`+low.map(i=>`  #${i.n} (${g[i.n]}) ${i[lang]}${d.notes&&d.notes[i.n]?` — ${d.notes[i.n]}`:""}`).join("\n")+"\n";
   const hs=HANDOFF.filter(f=>d.hand&&d.hand[f.k]); if(hs.length) s+=`\n${t.handoff}:\n`+hs.map(f=>`  ${f[lang]}: ${d.hand[f.k]}`).join("\n")+"\n";
   return s;
 }
@@ -527,53 +581,44 @@ async function copyText(txt){
 
 /* ---------- history ---------- */
 let hist=[], histState="idle", openId=null;
-$("h-store").addEventListener("change",()=>loadHist());
-$("h-refresh").onclick=()=>loadHist();
+$("h-store").addEventListener("change",()=>loadHist()); $("h-refresh").onclick=()=>loadHist();
 async function loadHist(){
   if(!sb){ histState="off"; renderHist(); return; }
   histState="loading"; renderHist();
-  let q=sb.from(CONFIG.TABLE).select("id,created_at,store,check_date,shift,manager,ok_count,fix_count,received_by,received_at,data");
-  const s=$("h-store").value; if(s) q=q.eq("store",s);
+  let q=sb.from(CONFIG.TABLE).select("*"); const s=$("h-store").value; if(s) q=q.eq("store",s);
   const {data,error}=await q.order("check_date",{ascending:false}).order("shift",{ascending:false}).limit(150);
   if(error){ histState="off"; renderHist(); return; }
-  hist=data; histState="ready"; renderHist();
+  hist=data.filter(r=>r.data&&r.data.grades); histState="ready"; renderHist();
 }
 function renderHist(){
   const t=T[lang], el=$("h-list"); $("h-detail").hidden=true; el.hidden=false; openId=null;
   if(histState==="off"){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.histOff}</p>`; return; }
   if(histState!=="ready"){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.loading}</p>`; return; }
   if(!hist.length){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.noHist}</p>`; return; }
-  const byDay={}; hist.forEach(r=>{ (byDay[r.check_date]=byDay[r.check_date]||[]).push(r); });
-  el.innerHTML=Object.keys(byDay).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${byDay[day].map(r=>{
-    const tot=(r.ok_count||0)+(r.fix_count||0); const pct=tot?Math.round(r.ok_count/tot*100):0;
-    return `<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--fix)">${t.notReceived}</span>`}</p></span><span class="score"><b style="color:${r.fix_count?"var(--fix)":"var(--ok)"}">${pct}%</b><small>${r.fix_count||0} ${t.fix}</small></span></button>`;}).join("")}</div>`).join("");
+  const by={}; hist.forEach(r=>{ (by[r.check_date]=by[r.check_date]||[]).push(r); });
+  el.innerHTML=Object.keys(by).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${by[day].map(r=>`<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--g1)">${t.notReceived}</span>`}${r.fix_count?` · <span style="color:var(--g1)">${r.fix_count} ${t.needsAction.split(" (")[0].toLowerCase()}</span>`:""}</p></span><span class="score" style="background:${gColor(r.final_grade)}">${fmt(r.final_grade)}</span></button>`).join("")}</div>`).join("");
 }
 $("h-list").addEventListener("click",e=>{ const b=e.target.closest(".hrow"); if(b) showDetail(+b.dataset.id); });
 function showDetail(id){
-  const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data||{};
-  $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false;
-  const tk=Object.keys(d.temps||{});
+  const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data||{}, g=d.grades||{}, {secs,final}=compute(r.shift,g);
+  $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false; const tk=Object.keys(d.temps||{});
   el.innerHTML=`<button class="btn" id="b-back">${t.back}</button>
     <h2 style="margin-top:14px;font-size:23px">${esc(r.store)} · ${r.shift==="AM"?t.am:t.pm}</h2>
     <p class="empty" style="margin:2px 0 0">${fmtDay(r.check_date)} · ${esc(r.manager||"—")} · ${fmtTime(r.created_at)}</p>
-    <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--fix)">${t.notReceived}</span>`}</p>
-    ${HANDOFF.some(f=>d.hand&&d.hand[f.k])?`<h3 style="margin-top:16px;font-size:17px">${t.handoff}</h3><div class="hn" style="margin-top:6px">${HANDOFF.filter(f=>d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>`:""}
-    ${tk.length?`<h3 style="margin-top:16px;font-size:17px">${t.tempsH}</h3><div class="temps">${tk.map(k=>`<div class="temp ${TEMPS[k].ok(+d.temps[k])?"good":"bad"}"><label>${esc(TEMPS[k][lang])}</label><small>${esc(lang==="es"&&TEMPS[k].rules?TEMPS[k].rules:TEMPS[k].rule)}</small><div class="in"><b style="font-family:var(--display);font-size:20px">${esc(d.temps[k])}</b><span class="unit">°F</span></div></div>`).join("")}</div>`:""}
-    <h3 style="margin-top:16px;font-size:17px">${t.checks}</h3>
-    ${allItems(r.shift).map(i=>{ const a=(d.ans||{})[i.id]; const c=a==="ok"?"var(--ok)":a==="fix"?"var(--fix)":"var(--na)"; return `<div class="det-q"><span class="tag" style="background:${c}">${a?t[a]:"–"}</span><span>${esc(i[lang])}${d.notes&&d.notes[i.id]?`<em>${esc(d.notes[i.id])}</em>`:""}</span></div>`; }).join("")}
+    <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--g1)">${t.notReceived}</span>`}</p>
+    <div class="final"><div class="final-num" style="color:${gColor(final)}">${fmt(final)}</div><div class="final-lbl">${t.final}<small>${t.finalSub}</small></div></div>
+    <div class="rows">${LISTS[r.shift].map((s,si)=>`<div class="rrow"><span>${si+1}. ${esc(s[lang])}</span><div class="mini"><i style="width:${secs[si]==null?0:secs[si]/5*100}%;background:${gColor(secs[si])}"></i></div><b style="color:${gColor(secs[si])}">${fmt(secs[si])}</b></div>`).join("")}</div>
+    ${HANDOFF.some(f=>d.hand&&d.hand[f.k])?`<h3 style="margin-top:18px;font-size:17px">${t.handoff}</h3><div class="hn" style="margin-top:6px">${HANDOFF.filter(f=>d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>`:""}
+    ${tk.length?`<h3 style="margin-top:18px;font-size:17px">${t.tempsH}</h3><div class="temps">${tk.map(k=>`<div class="temp ${TEMPS[k].ok(+d.temps[k])?"good":"bad"}"><label>${esc(TEMPS[k][lang])}</label><small>${esc(lang==="es"&&TEMPS[k].rules?TEMPS[k].rules:TEMPS[k].rule)}</small><div class="in"><b style="font-family:var(--display);font-size:20px">${esc(d.temps[k])}</b><span class="unit">°F</span></div></div>`).join("")}</div>`:""}
+    ${LISTS[r.shift].map((s,si)=>`<h3 style="font-size:17px;margin-top:16px">${si+1}. ${esc(s[lang])}</h3>`+s.items.map(i=>{ const v=g[i.n]; return `<div class="det-q"><span class="chip" style="width:26px;height:26px;font-size:14px;background:${v==null?"var(--sunk)":v==="na"?"var(--na)":`var(--g${v})`};color:${v==null?"var(--muted)":"#fff"}">${v==null?"·":v==="na"?"–":v}</span><span><b>#${i.n}</b> ${esc(i[lang])}${d.notes&&d.notes[i.n]?`<em>${esc(d.notes[i.n])}</em>`:""}</span></div>`; }).join("")
+      +(((d.photos||{})[si]||[]).length?`<div class="ph-row" style="margin-top:8px">${d.photos[si].map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</div>`:"")).join("")}
     <div class="actions"><button class="btn" id="b-dcopy">${t.copy}</button></div><div class="status" id="d-status"></div>`;
   $("b-back").onclick=renderHist;
   $("b-dcopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(summary(r)); $("d-status").textContent=t.copied; }catch(e){ $("d-status").textContent=t.copyErr; } };
   window.scrollTo(0,0);
 }
 
-/* ---------- start ---------- */
-applyText();
-ctx.shift = store.get("dmc-shift-date")===ctx.date ? (store.get("dmc-shift")||"") : "";
-const _ss=switchShift; switchShift=async function(){ store.set("dmc-shift",ctx.shift); store.set("dmc-shift-date",ctx.date); return _ss(); };
-$("sh-AM").onclick=()=>{ ctx.shift="AM"; switchShift(); };
-$("sh-PM").onclick=()=>{ ctx.shift="PM"; switchShift(); };
-switchShift();
+applyText(); switchShift();
 </script>
 </body>
 </html>
