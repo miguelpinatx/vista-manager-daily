@@ -1,11 +1,15 @@
-# Vista Daily Manager Check
+# Vista Daily Walkthrough
 
-Bilingual (EN/ES) daily check for the morning and afternoon shift managers, built from the Quality & Food Safety store audit.
+Bilingual (EN/ES) manager-to-manager walkthrough for the morning and afternoon shifts.
 
-- Pick store, date and shift (Morning / Afternoon).
-- See the last shift's handoff and tap **Mark received** with your name.
-- Grade each audit question 1–5 or N/A (1–2 needs an observation), log temperatures, add photos per section, write the handoff, submit.
-- Morning: 29 audit questions in 7 sections. Afternoon: 31 questions in 7 sections. Wording comes from the Quality & Food Safety audit, with the audit's question numbers.
-- **History** shows every shift per store with its shift grade, items needing action and who received the handoff.
+**Each shift**
+1. Pick store, date and shift. Read the last shift's handoff and tap **Mark received**.
+2. Walk each department (Front End, Grocery, Produce, Meat, Hot Deli, Cold Deli & Salads, Bakery, Cakes, Tortilleria, Dairy & Frozen, Store-wide). Mark each check **Done / Issue / N/A**: hygiene, cleanliness, attendance, phone use, customer service, production or stock, labels and dates, waste, temperatures. Issues need an observation. Add **Needs, Improvement task, Issues, Wins** and photos. Skip departments a store doesn't have.
+3. Log **vendor notes** (merchandising, waste, requests, conversations), **orders & receiving** (AFI, DSD vendors, Commissary, supplies) and **waste** (department, item, qty, reason, recommendation, tag removed, notes).
+4. Write the handoff and submit.
 
-Data is stored in the `daily_checks` table of the vista-hiring Supabase project (`supabase-setup.sql`). Submitted shifts can only be changed in the Supabase dashboard.
+**Reports**
+- **History**: every shift by store with % completed, issues and who received it.
+- **Waste report**: by store, department and dates, with copy-for-department and CSV download.
+
+Data: `daily_checks` table in the vista-hiring Supabase project (`supabase-setup.sql`); photos in the `audit-photos` bucket under `walk/`.

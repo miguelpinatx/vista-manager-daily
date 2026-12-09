@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Daily Check">
+<meta name="apple-mobile-web-app-title" content="Walkthrough">
 <meta name="theme-color" content="#1f6b4a">
-<title>Vista Daily Manager Check</title>
+<title>Vista Daily Walkthrough</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -15,11 +15,11 @@
 body{margin:0}
 [hidden]{display:none!important}
 img{max-width:100%}
-/* Layout: one-column shift clipboard — sticky score bar, handoff-in card, graded section cards, results + handoff-out */
+/* Layout: one-column manager clipboard — sticky progress, handoff-in, department cards, shift logs, handoff-out */
 :root{
   --bg:#f3f5f2; --surface:#ffffff; --sunk:#e8ece6; --fg:#18201b; --muted:#5b665e; --line:#d5dcd3;
   --accent:#1f6b4a; --accent-fg:#ffffff; --accent-soft:#dcefe4;
-  --g1:#c43d2f; --g2:#d9762b; --g3:#c9a227; --g4:#6f9d34; --g5:#2c8a4e; --na:#7a847c;
+  --ok:#2c8a4e; --bad:#c43d2f; --warn:#d9762b; --mid:#c9a227; --na:#7a847c; --win:#2f6fb3;
   --note:#fff6d6; --note-line:#e8d48a;
   --display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -27,20 +27,20 @@ img{max-width:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
   --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
-  --g1:#e2604f; --g2:#ec9150; --g3:#dcbb45; --g4:#93c257; --g5:#4fbf86; --na:#8c978f;
+  --ok:#4fbf86; --bad:#e2604f; --warn:#ec9150; --mid:#dcbb45; --na:#8c978f; --win:#6aa8ec;
   --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111613; --surface:#1a211c; --sunk:#232c26; --fg:#e7ede8; --muted:#9aa79e; --line:#2f3a33;
   --accent:#4fbf86; --accent-fg:#0d1a12; --accent-soft:#1f3a2b;
-  --g1:#e2604f; --g2:#ec9150; --g3:#dcbb45; --g4:#93c257; --g5:#4fbf86; --na:#8c978f;
+  --ok:#4fbf86; --bad:#e2604f; --warn:#ec9150; --mid:#dcbb45; --na:#8c978f; --win:#6aa8ec;
   --note:#2d2a1a; --note-line:#5a5128; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
-.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.01em}
 button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .top-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
@@ -50,89 +50,88 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px;flex-shrink:0}
 .seg button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:6px;font-weight:600;font-size:13px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.tabs{display:flex;gap:4px;margin-top:8px}
-.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px;border-bottom:2px solid transparent;font-weight:600;font-family:var(--display);font-size:16px;letter-spacing:.02em}
+.tabs{display:flex;gap:2px;margin-top:8px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 4px;border-bottom:2px solid transparent;font-weight:600;font-family:var(--display);font-size:16px;letter-spacing:.02em;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 .progress{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{flex:1;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
-.live{font-family:var(--display);font-weight:700;font-size:15px;color:var(--fg)}
+.pill{font-weight:700;font-family:var(--display);font-size:14px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--accent-soft);color:var(--ok)} .pill.bad{background:var(--sunk);color:var(--bad)}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
 .label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.grid2{grid-template-columns:1fr}}
 input[type=text],input[type=date],input[type=number],textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 11px}
-textarea{resize:vertical;min-height:64px}
+textarea{resize:vertical;min-height:58px}
+input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--fg);background:var(--sunk)}
 .shift-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shift-pick button{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:10px;text-align:left}
 .shift-pick button b{display:block;font-family:var(--display);font-size:19px}
 .shift-pick button span{font-size:12.5px;color:var(--muted)}
 .shift-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-details.scale summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
-details.scale summary::-webkit-details-marker{display:none}
-.scale-list{display:grid;gap:6px;margin-top:10px}
-.scale-row{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:13.5px}
-.chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;color:#fff;font-weight:700;font-family:var(--display);font-size:17px}
+.section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 0}
+.section-title + p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
 
 /* handoff in */
 .handin{background:var(--note);border:1px solid var(--note-line)}
 .handin h2{font-size:21px}
 .handin .meta{font-size:13px;color:var(--muted);margin:2px 0 10px}
-.hn{display:grid;gap:8px}
+.hn{display:grid;gap:10px}
 .hn-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;font-size:14.5px}
 @media (max-width:480px){.hn-row{grid-template-columns:1fr;gap:2px}}
-.hn-row b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-top:2px}
-.hn-row span{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
-.fixlist{margin:4px 0 0;padding-left:18px}
-.fixlist li{margin:3px 0}
+.hn-row > b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-top:2px}
+.hn-row > span,.hn-row > div{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+.ilist{margin:2px 0 0;padding-left:18px}
+.ilist li{margin:3px 0}
+.ilist i{color:var(--muted)}
 .ack{margin-top:14px;padding-top:12px;border-top:1px dashed var(--note-line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ack input{flex:1;min-width:160px}
-.ack-done{font-weight:600;color:var(--g5)}
+.ack-done{font-weight:600;color:var(--ok)}
 .empty{color:var(--muted);font-size:14px}
 
-/* sections */
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
-.sec-head h2{font-size:21px;line-height:1.15}
-.sec-head h2 small{font-family:var(--body);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em;display:block;text-transform:uppercase;margin-bottom:2px}
-.sec-meta{text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
-.sec-meta b{font-family:var(--display);font-size:22px;display:block;line-height:1}
-.sec-meta span{font-size:12px;color:var(--muted)}
-.sec.collapsed .qs{display:none}
-.q{padding:14px 0;border-top:1px solid var(--line)}
-.q:first-child{margin-top:12px}
-.q-text{display:grid;grid-template-columns:28px 1fr;gap:6px;font-size:15px}
-.q-num{font-family:var(--display);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-.q.flag .q-num{color:var(--g1)}
-.grades{display:grid;grid-template-columns:repeat(5,1fr) 1.1fr;gap:6px;margin-top:10px;padding-left:34px}
-@media (max-width:420px){.grades{padding-left:0}}
-.gbtn{height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-family:var(--display);font-weight:700;font-size:19px;transition:background .12s,border-color .12s,color .12s}
-.gbtn.na{font-size:14px;letter-spacing:.04em}
-.gbtn[aria-pressed="true"]{color:#fff;border-color:transparent}
-.gbtn[data-v="1"][aria-pressed="true"]{background:var(--g1)}
-.gbtn[data-v="2"][aria-pressed="true"]{background:var(--g2)}
-.gbtn[data-v="3"][aria-pressed="true"]{background:var(--g3)}
-.gbtn[data-v="4"][aria-pressed="true"]{background:var(--g4)}
-.gbtn[data-v="5"][aria-pressed="true"]{background:var(--g5)}
-.gbtn[data-v="na"][aria-pressed="true"]{background:var(--na)}
-.gbtn:disabled{cursor:default}
-.note-toggle{margin:8px 0 0 34px;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;padding:4px 0}
-.note{margin:6px 0 0 34px}
-@media (max-width:420px){.note-toggle,.note{margin-left:0}}
-.q.flag .note textarea{border-color:var(--g1)}
-.need{font-size:12.5px;color:var(--g1);font-weight:600;margin:6px 0 0 34px}
-@media (max-width:420px){.need{margin-left:0}}
-
-.temps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+/* department cards */
+.dept{padding:0;overflow:hidden}
+.dept > summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.dept > summary::-webkit-details-marker{display:none}
+.dept > summary h2{font-size:20px;line-height:1.15;flex:1;min-width:0}
+.dept > summary h2 small{display:block;font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.dmeta{display:flex;gap:6px;align-items:center;flex-shrink:0;font-variant-numeric:tabular-nums}
+.dmeta .cnt{font-size:12.5px;color:var(--muted)}
+.chev{width:22px;height:22px;flex-shrink:0;color:var(--muted);transition:transform .15s}
+.dept[open] .chev{transform:rotate(180deg)}
+.dept.skipped > summary{opacity:.55}
+.dbody{padding:0 16px 16px;border-top:1px solid var(--line)}
+.skip{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:12px 0 2px}
+.skip input{width:18px;height:18px}
+.chk{padding:12px 0;border-top:1px solid var(--line)}
+.chk:first-of-type{border-top:0}
+.chk-t{font-weight:600;font-size:15px}
+.chk-d{font-size:13px;color:var(--muted);margin-top:1px}
+.ans{display:grid;grid-template-columns:1fr 1fr 64px;gap:6px;margin-top:8px}
+.abtn{height:42px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-weight:700;font-size:14.5px}
+.abtn[aria-pressed="true"][data-v="done"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.abtn[aria-pressed="true"][data-v="issue"]{background:var(--bad);border-color:var(--bad);color:#fff}
+.abtn[aria-pressed="true"][data-v="na"]{background:var(--na);border-color:var(--na);color:#fff}
+.abtn:disabled{cursor:default}
+.note-toggle{margin:6px 0 0;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;padding:4px 0}
+.cnote{margin-top:6px}
+.chk.issue .cnote textarea{border-color:var(--bad)}
+.need{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:5px}
+.temps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 4px}
 .temp{border:1px solid var(--line);border-radius:10px;padding:10px}
 .temp label{display:block;font-size:13px;font-weight:600}
 .temp small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
 .temp .in{display:flex;align-items:center;gap:6px}
 .temp input{font-family:var(--display);font-size:20px;font-weight:700;padding:6px 8px;font-variant-numeric:tabular-nums}
 .temp .unit{color:var(--muted);font-weight:600}
-.temp.bad{border-color:var(--g1);background:color-mix(in srgb,var(--g1) 8%,transparent)}
-.temp.good{border-color:var(--g5)}
-.temp .flagt{font-size:12px;color:var(--g1);font-weight:600;margin-top:5px}
+.temp.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.temp.good{border-color:var(--ok)}
+.temp .flagt{font-size:12px;color:var(--bad);font-weight:600;margin-top:5px}
+.dfields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+@media (max-width:560px){.dfields{grid-template-columns:1fr}}
+.dfields .label.issues{color:var(--bad)} .dfields .label.wins{color:var(--win)}
 
 /* photos */
 .photos{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
@@ -145,48 +144,85 @@ details.scale summary::-webkit-details-marker{display:none}
 .ph-add{width:76px;height:76px;border-radius:9px;border:1.5px dashed var(--line);background:transparent;color:var(--accent);font-weight:600;font-size:12px;display:grid;place-items:center;text-align:center;line-height:1.2;padding:4px}
 .ph-add b{display:block;font-size:22px;line-height:1}
 .ph-msg{font-size:12.5px;color:var(--muted);margin-top:6px}
-.ph-msg.err{color:var(--g1)}
+.ph-msg.err{color:var(--bad)}
 
-/* results + handoff out */
-.results h2,.handout h2{font-size:23px}
-.final{display:flex;align-items:center;gap:16px;margin:12px 0 4px}
-.final-num{font-family:var(--display);font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.final-lbl{font-weight:600}
-.final-lbl small{display:block;color:var(--muted);font-weight:400;font-size:13px}
-.rows{display:grid;gap:8px;margin-top:12px}
-.rrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:14px}
-@media (max-width:480px){.rrow{grid-template-columns:minmax(0,1fr) 64px 40px}}
-.rrow .mini{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
-.rrow .mini i{display:block;height:100%}
-.rrow b{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--display);font-size:17px}
-.rrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.flags{margin-top:10px;display:grid;gap:6px}
-.flag-item{display:grid;grid-template-columns:30px 1fr;gap:8px;font-size:13.5px;align-items:start}
+/* logs */
+.log h2{font-size:21px}
+.log .hint{font-size:13.5px;color:var(--muted);margin:2px 0 4px}
+.entry{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;background:var(--bg)}
+.entry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.entry-head b{font-family:var(--display);font-size:16px}
+.entry-head .rm{border:0;background:none;color:var(--bad);font-weight:600;font-size:13px;padding:4px}
+.egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.egrid .full{grid-column:1/-1}
+@media (max-width:480px){.egrid{grid-template-columns:1fr}}
+.egrid input[type=text],.egrid input[type=number],.egrid select,.egrid textarea{background:var(--surface)}
+.cbx{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;padding:6px 0}
+.cbx input{width:20px;height:20px;flex-shrink:0}
+.add{margin-top:12px;border:1.5px dashed var(--line);background:transparent;color:var(--accent);border-radius:10px;padding:11px;width:100%;font-weight:700}
+.ro-entry{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.ro-entry:first-child{border-top:0}
+.ro-entry .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:3px}
+.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--sunk);color:var(--fg)}
+.tag.red{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.tag.blue{background:color-mix(in srgb,var(--win) 15%,transparent);color:var(--win)}
+.ro-entry p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* results + handoff */
+.handout h2,.results h2{font-size:22px}
 .handout .hint{font-size:13.5px;color:var(--muted);margin:2px 0 12px}
 .fields{display:grid;gap:12px}
+.rows{display:grid;gap:8px;margin-top:12px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;font-size:14px}
+@media (max-width:480px){.rrow{grid-template-columns:minmax(0,1fr) 60px 44px}}
+.rrow .mini{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
+.rrow .mini i{display:block;height:100%}
+.rrow b{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--display);font-size:16px}
+.rrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.big{display:flex;align-items:center;gap:16px;margin:10px 0 4px}
+.big-num{font-family:var(--display);font-size:50px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.big-lbl{font-weight:600}
+.big-lbl small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .btn{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:9px;padding:11px 16px;font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.btn.danger{color:var(--g1)}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:7px 11px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .status{font-size:13.5px;margin-top:10px;min-height:1.2em}
-.status.ok{color:var(--g5)} .status.err{color:var(--g1)}
+.status.ok{color:var(--ok)} .status.err{color:var(--bad)}
 .confirm{margin-top:10px;padding:12px;border-radius:9px;background:var(--sunk);font-size:14px}
 .done-banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:14.5px}
 .done-banner b{font-family:var(--display);font-size:18px;display:block}
 
-/* history */
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
-.toolbar select{flex:1;min-width:150px}
+/* history + report */
+.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-top:14px}
 .day{margin-top:16px}
 .day h3{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) 56px;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;text-align:left;color:var(--fg);width:100%;margin-top:8px}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) 60px;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;text-align:left;color:var(--fg);width:100%;margin-top:8px}
 .hrow .sh{font-family:var(--display);font-weight:700;font-size:17px;background:var(--sunk);border-radius:8px;height:40px;display:grid;place-items:center}
 .hrow h4{margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-.hrow .score{font-family:var(--display);font-size:22px;font-weight:700;color:#fff;border-radius:9px;height:44px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-.det-q{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
-.det-q em{display:block;color:var(--muted);font-style:normal;margin-top:2px}
+.hrow .score{font-family:var(--display);font-size:19px;font-weight:700;color:#fff;border-radius:9px;height:44px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.det-dept{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.det-dept h3{font-size:18px}
+.det-c{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:5px 0;font-size:13.5px}
+.det-c em{display:block;color:var(--muted);font-style:normal}
+.mark{font-size:11px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center;color:#fff;height:fit-content}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{font-family:var(--display);font-size:28px;display:block;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.rep-dept{margin-top:14px}
+.rep-dept > div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rep-dept h3{font-size:20px}
+.rep-sub{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.witem{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.witem .top2{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.witem .top2 span:last-child{font-family:var(--display);font-size:17px;white-space:nowrap}
+.witem .meta{font-size:12.5px;color:var(--muted);margin-top:1px}
+.witem .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.witem p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -194,14 +230,15 @@ details.scale summary::-webkit-details-marker{display:none}
 <div class="wrap">
   <header class="top">
     <div class="top-row">
-      <div class="brand"><h1 id="t-title">Daily Manager Check</h1><span id="t-sub">Quality &amp; Food Safety · Shift handoff</span></div>
+      <div class="brand"><h1 id="t-title">Daily Walkthrough</h1><span id="t-sub">Vista Markets · Manager to manager</span></div>
       <div class="seg" role="group" aria-label="Language"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-es" aria-pressed="false">ES</button></div>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-form" aria-selected="true">Today's shift</button>
       <button role="tab" id="tab-hist" aria-selected="false">History</button>
+      <button role="tab" id="tab-waste" aria-selected="false">Waste report</button>
     </div>
-    <div class="progress" id="prog"><div class="bar"><i id="prog-bar"></i></div><span id="prog-txt">0 / 0</span><span class="live" id="prog-live">–</span></div>
+    <div class="progress" id="prog"><div class="bar"><i id="prog-bar"></i></div><span id="prog-txt">0 / 0</span><span class="pill ok" id="prog-ok">0%</span><span class="pill bad" id="prog-bad">0</span></div>
   </header>
 
   <main id="view-form">
@@ -217,7 +254,6 @@ details.scale summary::-webkit-details-marker{display:none}
         </div>
       </div>
       <div style="margin-top:12px"><label class="label" for="f-manager" id="l-manager">Manager on shift</label><input type="text" id="f-manager" autocomplete="off"></div>
-      <details class="scale" style="margin-top:14px"><summary id="l-scale">Grading scale ▾</summary><div class="scale-list" id="scale-list"></div></details>
     </section>
 
     <div id="gate" class="card empty" hidden></div>
@@ -225,16 +261,32 @@ details.scale summary::-webkit-details-marker{display:none}
     <div id="shift-body" hidden>
       <section class="card handin" id="handin"></section>
       <div id="already" hidden></div>
-      <div id="checklist"></div>
+      <h2 class="section-title" id="l-walk">Department walkthrough</h2><p id="l-walk-sub"></p>
+      <div id="depts"></div>
+      <h2 class="section-title" id="l-logs">Shift logs</h2><p id="l-logs-sub"></p>
+      <section class="card log" id="log-vendors"></section>
+      <section class="card log" id="log-orders"></section>
+      <section class="card log" id="log-waste"></section>
       <section class="card results" id="results"></section>
       <section class="card handout" id="handout"></section>
     </div>
   </main>
 
   <main id="view-hist" hidden>
-    <div class="toolbar"><select id="h-store"></select><button class="btn" id="h-refresh">Refresh</button></div>
+    <div class="toolbar"><div><label class="label" for="h-store" id="l-hstore">Store</label><select id="h-store"></select></div><button class="btn" id="h-refresh">Refresh</button></div>
     <div id="h-list"><p class="empty">Loading…</p></div>
     <section class="card" id="h-detail" hidden></section>
+  </main>
+
+  <main id="view-waste" hidden>
+    <div class="toolbar">
+      <div><label class="label" for="w-store" id="l-wstore">Store</label><select id="w-store"></select></div>
+      <div><label class="label" for="w-dept" id="l-wdept">Department</label><select id="w-dept"></select></div>
+      <div><label class="label" for="w-from" id="l-wfrom">From</label><input type="date" id="w-from"></div>
+      <div><label class="label" for="w-to" id="l-wto">To</label><input type="date" id="w-to"></div>
+    </div>
+    <div class="actions" style="margin-top:10px"><button class="btn primary" id="w-run">Show report</button><button class="btn" id="w-csv">Download CSV</button></div>
+    <div id="w-out"></div>
   </main>
 </div>
 
@@ -245,7 +297,8 @@ const CONFIG = {
   SUPABASE_URL: "https://uplaxcwnhicggztytppt.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbGF4Y3duaGljZ2d6dHl0cHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjg3NjgsImV4cCI6MjEwODcwNDc2OH0.xECvTE9mgOKyN_lQhG1o1J-FMr9lfMypaOquCezhTtE",
   TABLE: "daily_checks",
-  BUCKET: "audit-photos"
+  BUCKET: "audit-photos",
+  FORM: "walk-v3"
 };
 const STORES = ["Alameda","Central","Doniphan","Horizon","Montana","Piedras","Urban"];
 /* ==================== */
@@ -253,166 +306,266 @@ const SB_READY = /^https:\/\//.test(CONFIG.SUPABASE_URL) && !/PASTE_/.test(CONFI
 const sb = SB_READY ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
 const photoUrl = p => sb ? sb.storage.from(CONFIG.BUCKET).getPublicUrl(p).data.publicUrl : "";
 
-/* Questions come word for word from the Quality & Food Safety audit; the number is the audit question number. */
-const LISTS = {"AM": [{"en": "Receiving", "es": "Recepción de productos", "temps": null, "items": [{"n": 1, "en": "Is the receiving area clean, including the floors, walls, and ceiling, and free of unnecessary objects?", "es": "¿El área de recepción está limpia, incluyendo el piso, las paredes y el techo, y libre de objetos innecesarios?"}, {"n": 2, "en": "Are the quantities of products received verified against the purchase order?", "es": "¿Se verifica que las cantidades de los productos a la llegada coincidan con la orden solicitada?"}, {"n": 3, "en": "Are product temperatures and conditions checked upon receipt to ensure products are not damaged or packaging is not broken?", "es": "¿Se revisan las temperaturas y condiciones del producto al recibirlo, que no estén dañados o rotos?"}, {"n": 4, "en": "Are expiration dates and labels checked?", "es": "¿Se verifican las fechas de caducidad y etiquetas?"}, {"n": 5, "en": "Are missing, damaged, or substandard products reported promptly?", "es": "¿Se reportan oportunamente productos faltantes, dañados o que no cumplan los estándares de calidad?"}, {"n": 6, "en": "Are products stored in a clean and orderly manner?", "es": "¿Los productos se encuentran almacenados de una manera limpia y ordenada?"}, {"n": 7, "en": "Are product temperatures properly maintained during receiving to prevent breaking the cold chain?", "es": "¿Se cuida la temperatura de todos los productos a la recepción para no romper la cadena de frio?"}, {"n": 8, "en": "Are designated storage locations established for products, and are they consistently followed?", "es": "¿Se tienen espacios predeterminados para los productos y se respetan?"}, {"n": 9, "en": "Is the receiving area free of pests?", "es": "¿El área se encuentra libre de plagas?"}]}, {"en": "Storage", "es": "Almacenamiento", "temps": ["cooler", "freezer"], "items": [{"n": 10, "en": "Are refrigerator temperatures maintained between 32°F and 39.2°F (0°C and 4°C)?", "es": "¿Las temperaturas de los refrigeradores se encuentran entre 32°F y 39.2° F (0°C y 4°C)?"}, {"n": 11, "en": "Are freezer temperatures maintained below -10°F (-12°C)?", "es": "¿Las temperaturas de los congeladores se encuentran por debajo de -10°F (-12°C)?"}, {"n": 12, "en": "Is product rotation followed using FIFO (First In, First Out)?", "es": "¿Se respeta la rotación de los productos PEPS (Primeras entradas, primeras salidas)?"}, {"n": 13, "en": "Are products properly organized and stored off the floor?", "es": "¿Los productos permanecen organizados y separados del piso?"}, {"n": 16, "en": "Are all products properly identified and labeled?", "es": "¿Todos los productos se encuentran bien identificados y con etiqueta?"}, {"n": 17, "en": "If there are any rejected products, are they properly identified?", "es": "¿En caso de que existan productos rechazados, estos se encuentran identificados?"}, {"n": 18, "en": "Are storage areas free of unnecessary items, including personal belongings?", "es": "¿Las áreas de almacenamiento se encuentran libres de objetos innecesarios incluyendo objetos personales?"}]}, {"en": "Product Quality", "es": "Calidad del Producto", "temps": ["case", "hot"], "items": [{"n": 20, "en": "Are all products available for sale within their approved shelf life?", "es": "¿Los productos disponibles para venta se encuentran dentro de su vida útil autorizada?"}, {"n": 21, "en": "Are product temperatures in warmers and bain-maries checked? (Temperatures must be maintained between 140°F and 150°F / 60°C and 66°C.)", "es": "¿Se verifica la temperatura de los productos en warmers y baños maría? (La temperatura tiene que estar entre 140°F y 150°F = 60°C y 66°C)?"}, {"n": 22, "en": "If a temperature below 135°F (57°C) is detected, is corrective action taken and documented?", "es": "¿En caso de que se haya detectado una temperatura menor a 135°F   ( 57°C) se toma y se documenta una acción correctiva?"}]}, {"en": "Food Preparation Area and Practices", "es": "Area de preparación de alimentos y prácticas", "temps": null, "items": [{"n": 25, "en": "Are products thawed under refrigeration?", "es": "¿La descongelación de los productos se lleva a cabo bajo refrigeración?"}, {"n": 26, "en": "Is cross-contamination prevented during food handling?", "es": "¿Se previene la contaminación cruzada durante la manipulación de alimentos?"}, {"n": 27, "en": "Are all food preparation utensils, containers, and equipment clean and in good condition?", "es": "¿Todos los utensilios, recipientes y equipos de preparación,  se encuentran limpios y en buen estado?"}, {"n": 28, "en": "Are allergenic products properly separated?", "es": "¿Se lleva una separación de productos alérgenos?"}]}, {"en": "GMPs & Personal Hygiene", "es": "Buenas Prácticas de Manufactura (BPM) e Higiene Personal", "temps": null, "items": [{"n": 39, "en": "Does the staff comply with handwashing, hair restraint, and personal hygiene requirements?", "es": "¿El personal cumple con lavado de manos, protección del cabello y normas de higiene?"}, {"n": 40, "en": "Does the staff follow the rules prohibiting jewelry, requiring short fingernails and clean uniforms or clothing, and prohibiting eating, smoking, and chewing gum in food preparation areas?", "es": "¿El personal respeta las reglas de no usar joyería, traer uñas cortas, uniforme o ropa limpia, no comer, no fumar y no mascar chicle en el area de preparación de alimentos?"}, {"n": 41, "en": "Do employees have the required Food Handler training and apply good food handling practices?", "es": "¿Los empleados cuentan con la capacitación Food Handler requerida y aplican buenas prácticas de manipulación?"}, {"n": 42, "en": "Are work areas and walkways free of obstructions and obvious safety hazards?", "es": "¿Las áreas de trabajo y rutas de circulación están libres de obstrucciones y riesgos evidentes?"}]}, {"en": "Inventory & Documentation", "es": "Inventario y Documentación", "temps": null, "items": [{"n": 44, "en": "Are orders sent to the Commissary one day in advance, before 12:00 p.m., and are any shortages communicated?", "es": "¿Se envían las órdenes a Comisaría un día antes de las 12pm y se comunican los faltantes?"}]}, {"en": "Training and Customer Service", "es": "Entrenamiento y Atención al Cliente", "temps": null, "items": [{"n": 48, "en": "Does the staff understand customer service standards?", "es": "¿El personal conoce los estándares de atención al cliente?"}]}], "PM": [{"en": "Storage", "es": "Almacenamiento", "temps": ["cooler", "freezer"], "items": [{"n": 10, "en": "Are refrigerator temperatures maintained between 32°F and 39.2°F (0°C and 4°C)?", "es": "¿Las temperaturas de los refrigeradores se encuentran entre 32°F y 39.2° F (0°C y 4°C)?"}, {"n": 11, "en": "Are freezer temperatures maintained below -10°F (-12°C)?", "es": "¿Las temperaturas de los congeladores se encuentran por debajo de -10°F (-12°C)?"}, {"n": 12, "en": "Is product rotation followed using FIFO (First In, First Out)?", "es": "¿Se respeta la rotación de los productos PEPS (Primeras entradas, primeras salidas)?"}, {"n": 14, "en": "Are refrigerators clean?", "es": "¿Los refrigeradores se encuentran limpios?"}, {"n": 15, "en": "Are freezers clean?", "es": "¿Los congeladores se encuentran limpios?"}, {"n": 16, "en": "Are all products properly identified and labeled?", "es": "¿Todos los productos se encuentran bien identificados y con etiqueta?"}]}, {"en": "Product Quality", "es": "Calidad del Producto", "temps": ["case", "hot"], "items": [{"n": 19, "en": "Do the products have acceptable odor, color, texture, and taste?", "es": "¿Los productos presentan olor, color, textura y sabor aceptables?"}, {"n": 20, "en": "Are all products available for sale within their approved shelf life?", "es": "¿Los productos disponibles para venta se encuentran dentro de su vida útil autorizada?"}, {"n": 21, "en": "Are product temperatures in warmers and bain-maries checked? (Temperatures must be maintained between 140°F and 150°F / 60°C and 66°C.)", "es": "¿Se verifica la temperatura de los productos en warmers y baños maría? (La temperatura tiene que estar entre 140°F y 150°F = 60°C y 66°C)?"}, {"n": 22, "en": "If a temperature below 135°F (57°C) is detected, is corrective action taken and documented?", "es": "¿En caso de que se haya detectado una temperatura menor a 135°F   ( 57°C) se toma y se documenta una acción correctiva?"}, {"n": 23, "en": "Are products continuously monitored for foreign materials, contamination, spoilage, or any abnormalities that may affect product quality?", "es": "¿Se revisa constantemente que no exista materia extraña, contaminación, deterioro o cualquier anomalía que afecte la calidad de los productos?"}, {"n": 24, "en": "Are all products visually inspected immediately before being served to the customer?", "es": "¿Se realiza una inspección visual a todos los productos exactamente antes de entregárselos al cliente?"}]}, {"en": "Food Preparation Area and Practices", "es": "Area de preparación de alimentos y prácticas", "temps": ["reheat"], "items": [{"n": 26, "en": "Is cross-contamination prevented during food handling?", "es": "¿Se previene la contaminación cruzada durante la manipulación de alimentos?"}, {"n": 29, "en": "Are reheated foods heated to an internal temperature of 167°F (75°C) for 15 seconds?", "es": "¿Para alimentos recalentados se respeta una temperatura interna de 167°F (75°C) por 15 segundos?"}, {"n": 30, "en": "Is the service station thoroughly clean?", "es": "¿La estación de servicio se encuentra completamente limpia?"}, {"n": 31, "en": "Are food items from the service station that are saved for the following day subjected to a rapid cooling process?", "es": "¿Los alimentos de la estación de servicio que se guardan para el día siguiente se someten a un proceso de enfriamiento rápido?"}]}, {"en": "Cleaning & Sanitation", "es": "Limpieza y Desinfección", "temps": null, "items": [{"n": 32, "en": "Are tables, preparation areas, and equipment clean and sanitized?", "es": "¿Las mesas, áreas de preparación y equipos están limpios y sanitizados?"}, {"n": 33, "en": "Are Deli floors, walls, drains, and surfaces clean and free of food debris?", "es": "¿Los pisos, paredes, drenajes y superficies del Deli se encuentran limpios y sin restos de comida?"}, {"n": 34, "en": "Are restrooms clean?", "es": "¿Los baños se encuentran limpios?"}, {"n": 35, "en": "Is the three-compartment sink used correctly, with degreasing detergent in the first compartment, water for rinsing in the second, and sanitizer in the third?", "es": "¿Se utiliza correctamente el fregadero de tres compartimientos utilizando jabón desengrasante en el primero, agua para enjuagar en el segundo y sanitizante en el tercero?"}, {"n": 36, "en": "Are all chemical products properly labeled?", "es": "¿Todos los productos químicos se encuentran etiquetados?"}, {"n": 37, "en": "Is sanitizer used for wiping cloths?", "es": "¿Utilizan sanitizante para los trapos?"}, {"n": 38, "en": "Is all trash removed at the end of the day?", "es": "¿Al final del día se sacan todas las basuras?"}]}, {"en": "GMPs & Personal Hygiene", "es": "Buenas Prácticas de Manufactura (BPM) e Higiene Personal", "temps": null, "items": [{"n": 39, "en": "Does the staff comply with handwashing, hair restraint, and personal hygiene requirements?", "es": "¿El personal cumple con lavado de manos, protección del cabello y normas de higiene?"}, {"n": 40, "en": "Does the staff follow the rules prohibiting jewelry, requiring short fingernails and clean uniforms or clothing, and prohibiting eating, smoking, and chewing gum in food preparation areas?", "es": "¿El personal respeta las reglas de no usar joyería, traer uñas cortas, uniforme o ropa limpia, no comer, no fumar y no mascar chicle en el area de preparación de alimentos?"}]}, {"en": "Inventory & Documentation", "es": "Inventario y Documentación", "temps": null, "items": [{"n": 43, "en": "Is inventory of EPPF products conducted and recorded at least twice per week?", "es": "¿Se realiza y registra el inventario de productos EPPF por lo menos 2 veces por semana?"}, {"n": 45, "en": "Are waste, returns, and customer complaints documented?", "es": "¿Se documentan desperdicios (waste), devoluciones y quejas?"}, {"n": 46, "en": "Is the cleaning of all areas monitored and recorded on a log that includes the date, time, and name of the person who performed the cleaning?", "es": "¿Se lleva un monitoreo de la limpieza de todas las áreas en una hoja con hora, fecha y persona que la realizó?"}]}, {"en": "Training and Customer Service", "es": "Entrenamiento y Atención al Cliente", "temps": null, "items": [{"n": 47, "en": "Does the staff know the food preparation procedures?", "es": "¿El personal conoce los procedimientos de preparación?"}, {"n": 49, "en": "Does the staff understand basic safety rules, including slip and fall prevention, fire extinguisher use, and proper lifting techniques?", "es": "¿El personal conoce las reglas básicas de seguridad, incluyendo resbalones, caídas, extinguidores y cómo levantar objetos pesados?"}, {"n": 50, "en": "Does the staff know how to handle a conflict with a customer?", "es": "¿El personal sabe qué hacer en caso de tener un conflicto con algún cliente?"}]}]};
-const TEMPS = {
-  cooler: {en:"Walk-in cooler",es:"Cámara fría",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
-  case:   {en:"Deli display case",es:"Vitrina de deli",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
-  freezer:{en:"Walk-in freezer",es:"Congelador",rule:"−10°F or colder",rules:"−10°F o menos",ok:v=>v<=-10},
-  hot:    {en:"Hot case / bain-marie",es:"Vitrina caliente / baño maría",rule:"140–150°F",ok:v=>v>=135},
-  reheat: {en:"Reheated item (internal)",es:"Producto recalentado (interno)",rule:"167°F for 15 sec",rules:"167°F por 15 seg",ok:v=>v>=167}
+/* What to look for. Each department uses a set of these. */
+const CHECKS = {
+  hyg:{en:"Hygiene",es:"Higiene",den:"Hairnets, gloves, handwashing, clean uniforms, no jewelry, no eating in prep areas",des:"Redes, guantes, lavado de manos, uniformes limpios, sin joyería, sin comer en áreas de preparación"},
+  look:{en:"Appearance",es:"Presentación",den:"Clean uniform, name tag, neat appearance",des:"Uniforme limpio, gafete, buena presentación"},
+  clean:{en:"Cleanliness",es:"Limpieza",den:"Counters, floors, equipment and work area clean",des:"Mostradores, pisos, equipo y área de trabajo limpios"},
+  staff:{en:"Attendance & staffing",es:"Asistencia y personal",den:"Everyone scheduled is here and on time, no gaps in coverage",des:"Todos los programados llegaron a tiempo, sin huecos en la cobertura"},
+  phone:{en:"Phone use",es:"Uso de celular",den:"No personal phones on the floor or in prep areas",des:"Sin celulares personales en piso ni en áreas de preparación"},
+  service:{en:"Customer service",es:"Servicio al cliente",den:"Greeting customers, The Vista Way, no customer left waiting",des:"Saludan al cliente, The Vista Way, ningún cliente esperando"},
+  prod:{en:"Production",es:"Producción",den:"Sets built to par for this time of day, nothing over-produced",des:"Producción al par para esta hora, nada de sobreproducción"},
+  label:{en:"Labels, dates & rotation",es:"Etiquetas, fechas y rotación",den:"Product labeled, dated and rotated FIFO",des:"Producto etiquetado, fechado y rotado PEPS (FIFO)"},
+  waste:{en:"Waste",es:"Merma",den:"Expired or damaged product pulled and scanned, logged below",des:"Producto vencido o dañado retirado y escaneado, anotado abajo"},
+  stock:{en:"Stock & displays",es:"Surtido y exhibición",den:"Shelves full, faced and rotated, displays set",des:"Anaqueles llenos, frenteados y rotados, exhibiciones listas"},
+  dates:{en:"Date check",es:"Revisión de fechas",den:"No expired product on shelves or in coolers",des:"Sin producto vencido en anaqueles ni refrigeradores"},
+  prices:{en:"Prices & signs",es:"Precios y letreros",den:"Shelf tags and signs correct, sale signs up",des:"Etiquetas y letreros correctos, ofertas señalizadas"},
+  fresh:{en:"Freshness",es:"Frescura",den:"Product culled and fresh, wet rack misting, displays full",des:"Producto seleccionado y fresco, rociadores funcionando, exhibición llena"},
+  lanes:{en:"Lines & lanes",es:"Filas y cajas",den:"Enough registers open, no long lines",des:"Suficientes cajas abiertas, sin filas largas"},
+  tills:{en:"Registers",es:"Cajas registradoras",den:"Tills ready, change available, lanes clean and bags stocked",des:"Cajas listas, cambio disponible, carriles limpios y bolsas surtidas"},
+  restrooms:{en:"Restrooms",es:"Baños",den:"Clean and stocked",des:"Limpios y surtidos"},
+  entrance:{en:"Entrance & parking lot",es:"Entrada y estacionamiento",den:"Entrance, carts and parking lot clean",des:"Entrada, carritos y estacionamiento limpios"},
+  backroom:{en:"Backroom & receiving",es:"Bodega y recepción",den:"Organized, nothing on the floor, aisles clear",des:"Organizada, nada en el piso, pasillos libres"},
+  safety:{en:"Safety",es:"Seguridad",den:"Walkways clear, no wet floors, exits and extinguishers unblocked",des:"Pasillos libres, sin pisos mojados, salidas y extintores despejados"},
+  breakroom:{en:"Break room",es:"Comedor",den:"Clean, personal items put away",des:"Limpio, artículos personales guardados"}
 };
-const SCALE = [
-  {en:["Unsatisfactory","Fails to meet job expectations; immediate improvement is required."],es:["Insatisfactorio","No cumple con las expectativas del puesto; requiere una mejora inmediata."]},
-  {en:["Needs Improvement","Partially meets expectations; requires additional supervision or training."],es:["Necesita mejora","Cumple parcialmente con las expectativas; requiere supervisión o capacitación adicional."]},
-  {en:["Satisfactory","Meets expectations and requirements."],es:["Satisfactorio / Bueno","Cumple con las expectativas y requisitos."]},
-  {en:["Very Good","Meets expectations and occasionally exceeds them."],es:["Muy bueno","Cumple con las expectativas y ocasionalmente las supera."]},
-  {en:["Excellent","Exceeds expectations."],es:["Excelente","Supera las expectativas."]}
+const FOOD = ["hyg","clean","staff","phone","service","prod","label","waste"];
+const DEPTS = [
+  {k:"front",en:"Front End",es:"Cajas (Front End)",sub_en:"Cashiers, head cashiers, office",sub_es:"Cajeros, cajeros principales, oficina",checks:["look","clean","staff","phone","service","lanes","tills"]},
+  {k:"grocery",en:"Grocery & Stockers",es:"Abarrotes y Surtidores",checks:["look","clean","staff","phone","service","stock","dates","prices"]},
+  {k:"produce",en:"Produce",es:"Frutas y Verduras",checks:["hyg","clean","staff","phone","service","fresh","stock","waste"]},
+  {k:"meat",en:"Meat Market",es:"Carnicería",checks:FOOD,temps:["meatcase"]},
+  {k:"hotdeli",en:"Hot Deli",es:"Deli Caliente",checks:FOOD,temps:["hot"]},
+  {k:"colddeli",en:"Cold Deli & Salads",es:"Deli Frío y Ensaladas",sub_en:"Includes cut fruit and aguas frescas",sub_es:"Incluye fruta picada y aguas frescas",checks:FOOD,temps:["case"]},
+  {k:"bakery",en:"Bakery",es:"Panadería",checks:FOOD},
+  {k:"cakes",en:"Cakes",es:"Pasteles",checks:FOOD},
+  {k:"tortilla",en:"Tortillería",es:"Tortillería",checks:FOOD},
+  {k:"dairy",en:"Dairy & Frozen",es:"Lácteos y Congelados",checks:["clean","stock","dates","prices","waste"],temps:["cooler","freezer"]},
+  {k:"store",en:"Store-wide",es:"Toda la tienda",sub_en:"Restrooms, entrance, backroom, safety",sub_es:"Baños, entrada, bodega, seguridad",checks:["restrooms","entrance","backroom","safety","breakroom"]}
 ];
+const TEMPS = {
+  hot:{en:"Hot case / bain-marie",es:"Vitrina caliente / baño maría",rule:"140–150°F",ok:v=>v>=135},
+  case:{en:"Deli display case",es:"Vitrina de deli",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
+  meatcase:{en:"Meat case",es:"Vitrina de carne",rule:"28–40°F",ok:v=>v>=26&&v<=40},
+  cooler:{en:"Dairy cooler",es:"Refrigerador de lácteos",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
+  freezer:{en:"Freezer",es:"Congelador",rule:"−10°F or colder",rules:"−10°F o menos",ok:v=>v<=-10}
+};
+const DFIELDS = [
+  {k:"needs",en:"Needs",es:"Necesidades",ph_en:"Supplies, equipment, people, repairs",ph_es:"Insumos, equipo, personal, reparaciones"},
+  {k:"task",en:"Improvement task worked on today",es:"Tarea de mejora trabajada hoy",ph_en:"What you worked on with this team today",ph_es:"Lo que trabajaste hoy con este equipo"},
+  {k:"issues",en:"Issues",es:"Problemas",ph_en:"Anything that went wrong or needs attention",ph_es:"Lo que salió mal o necesita atención",cls:"issues"},
+  {k:"wins",en:"Wins",es:"Logros",ph_en:"What went well, who did a great job",ph_es:"Lo que salió bien, quién hizo un gran trabajo",cls:"wins"}
+];
+
+/* Shift logs */
+const OPT = {
+  vtopic:{merch:["Merchandising / displays","Exhibición / acomodo"],waste:["Waste, credits & returns","Merma, créditos y devoluciones"],request:["Request","Solicitud"],convo:["Conversation","Conversación"],pricing:["Pricing / promotions","Precios / promociones"],delivery:["Delivery issue","Problema de entrega"],other:["Other","Otro"]},
+  source:{afi:["AFI (Affiliated)","AFI (Affiliated)"],dsd:["Vendor (DSD)","Proveedor directo (DSD)"],eppf:["Commissary (EPPF)","Comisariato (EPPF)"],supplies:["Store supplies","Insumos de tienda"],other:["Other","Otro"]},
+  okind:{placed:["Order placed","Pedido hecho"],received:["Shipment received","Entrega recibida"],short:["Short / missing","Faltante"],damaged:["Damaged / wrong product","Dañado / producto equivocado"],credit:["Credit requested","Crédito solicitado"],other:["Other","Otro"]},
+  unit:{units:["units","unidades"],lbs:["lbs","libras"],cases:["cases","cajas"],trays:["trays","charolas"]},
+  reason:{expired:["Expired / past date","Vencido / fuera de fecha"],nosales:["No sales / slow mover","Sin ventas / poco movimiento"],damaged:["Damaged","Dañado"],quality:["Quality (looks, smell)","Calidad (aspecto, olor)"],temp:["Temperature abuse","Mala temperatura"],overprod:["Over-produced","Sobreproducción"],recall:["Recall","Retiro del mercado"],other:["Other","Otro"]},
+  action:{adjust:["Adjust production","Ajustar producción"],reduce:["Reduce order quantity","Reducir cantidad del pedido"],remove:["Remove from future orders","Quitar de pedidos futuros"],replace:["Replace with another product","Reemplazar con otro producto"],facings:["Give space to a top seller","Dar espacio a un más vendido"],transfer:["Transfer to another store","Transferir a otra tienda"],credit:["Vendor credit / return","Crédito o devolución del proveedor"],none:["No change","Sin cambio"]}
+};
+const deptOpts = () => Object.fromEntries([...DEPTS.map(d=>[d.k,[d.en,d.es]]),["other",["Other","Otro"]]]);
+const LOGS = {
+  vendors:{en:"Vendor notes",es:"Notas de proveedores",hint_en:"Merchandising, waste, requests and conversations with vendors and reps.",hint_es:"Exhibición, merma, solicitudes y conversaciones con proveedores y representantes.",entry_en:"Vendor note",entry_es:"Nota de proveedor",add_en:"+ Add vendor note",add_es:"+ Agregar nota de proveedor",
+    fields:[{k:"vendor",t:"text",en:"Vendor / rep",es:"Proveedor / representante",req:1,list:"vendor-list"},{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento"},{k:"topic",t:"select",o:"vtopic",en:"Topic",es:"Tema",req:1},{k:"notes",t:"area",en:"Details",es:"Detalles",full:1,req:1,ph_en:"What was discussed, agreed or requested",ph_es:"Qué se habló, acordó o pidió"},{k:"follow",t:"check",en:"Follow-up needed",es:"Requiere seguimiento",full:1}]},
+  orders:{en:"Orders & receiving",es:"Pedidos y recepción",hint_en:"Grocery and supply orders, and shipments from AFI, vendors and the Commissary.",hint_es:"Pedidos de abarrotes e insumos, y entregas de AFI, proveedores y el Comisariato.",entry_en:"Order / delivery",entry_es:"Pedido / entrega",add_en:"+ Add order or delivery",add_es:"+ Agregar pedido o entrega",
+    fields:[{k:"source",t:"select",o:"source",en:"From",es:"De",req:1},{k:"kind",t:"select",o:"okind",en:"What happened",es:"Qué pasó",req:1},{k:"ref",t:"text",en:"Vendor, invoice or PO #",es:"Proveedor, factura o # de pedido"},{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento"},{k:"notes",t:"area",en:"Notes",es:"Notas",full:1,req:1,ph_en:"Shortages, damages, credits, late or missing items",ph_es:"Faltantes, daños, créditos, productos tardíos o faltantes"}]},
+  waste:{en:"Waste log",es:"Registro de merma",hint_en:"Every item pulled as waste, so each department can adjust production and orders.",hint_es:"Cada producto retirado como merma, para que cada departamento ajuste producción y pedidos.",entry_en:"Waste item",entry_es:"Producto de merma",add_en:"+ Add waste item",add_es:"+ Agregar producto de merma",
+    fields:[{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento",req:1},{k:"item",t:"text",en:"Item",es:"Producto",req:1,ph_en:"e.g. Chobani Yogurt Cherry",ph_es:"ej. Yogur Chobani de cereza"},{k:"qty",t:"number",en:"Quantity",es:"Cantidad",req:1},{k:"unit",t:"select",o:"unit",en:"Unit",es:"Unidad"},{k:"reason",t:"select",o:"reason",en:"Reason",es:"Razón",req:1},{k:"action",t:"select",o:"action",en:"Recommendation",es:"Recomendación"},{k:"tag",t:"check",en:"Shelf tag removed (stop reorder)",es:"Etiqueta retirada (no volver a pedir)",full:1},{k:"notes",t:"area",en:"Notes on production, reordering or replacing",es:"Notas de producción, re-pedido o reemplazo",full:1,ph_en:"e.g. No sales. Remove from orders and extend facing of banana strawberry, our top seller.",ph_es:"ej. Sin ventas. Quitar de pedidos y extender frente del de plátano fresa, el más vendido."}]}
+};
 const HANDOFF = [
   {k:"staff",en:"Callouts & staffing",es:"Faltas y personal",ph_en:"Who called out, who's covering, who's leaving early",ph_es:"Quién faltó, quién cubre, quién sale temprano"},
-  {k:"orders",en:"Deliveries & orders",es:"Entregas y pedidos",ph_en:"Deliveries still coming, orders pending, shortages",ph_es:"Entregas pendientes, pedidos por llegar, faltantes"},
-  {k:"issues",en:"Problems & equipment",es:"Problemas y equipo",ph_en:"Broken equipment, repairs called in, customer issues",ph_es:"Equipo descompuesto, reparaciones reportadas, problemas con clientes"},
   {k:"todo",en:"To finish next shift",es:"Para terminar el siguiente turno",ph_en:"Tasks the next manager needs to finish",ph_es:"Tareas que el siguiente gerente debe terminar"},
   {k:"other",en:"Other notes",es:"Otras notas",ph_en:"Anything else they should know",ph_es:"Cualquier otra cosa que deban saber"}
 ];
 const T = {
-  en:{title:"Daily Manager Check",sub:"Quality & Food Safety · Shift handoff",tabForm:"Today's shift",tabHist:"History",store:"Store",date:"Date",shift:"Shift",am:"Morning",amSub:"Opening → handoff at mid-day",pm:"Afternoon",pmSub:"Mid-day → closing",manager:"Manager on shift",scale:"Grading scale ▾",section:"Section",
-    gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",submittedAt:"submitted",
-    needsAction:"Needs action (scored 1–2)",tempsOut:"Temperatures out of range",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
-    na:"N/A",addNote:"+ Add observation",hideNote:"− Hide observation",obs:"Observation",noteReq:"Scored 1–2: write what's wrong and what was done.",
-    outRange:"Out of range. Correct it and note it below.",photos:"Photos",addPhoto:"Add photo",uploading:"Uploading…",phOff:"Photo uploads aren't available right now.",phErr:"Photo didn't upload: ",phWait:"Wait for photos to finish uploading.",remove:"Remove photo",
-    results:"Shift results",final:"Shift grade",finalSub:"Average of section scores",noFlags:"Nothing scored 1 or 2.",
-    handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Write what the next manager needs to know. Items scored 1–2 and bad temperatures are passed on automatically.",
+  en:{title:"Daily Walkthrough",sub:"Vista Markets · Manager to manager",tabForm:"Today's shift",tabHist:"History",tabWaste:"Waste report",store:"Store",date:"Date",shift:"Shift",am:"Morning",amSub:"Opening → handoff at mid-day",pm:"Afternoon",pmSub:"Mid-day → closing",manager:"Manager on shift",
+    gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",submittedAt:"submitted",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
+    walk:"Department walkthrough",walkSub:"Walk each department. Mark each check Done or Issue and add observations.",logs:"Shift logs",logsSub:"Add as many entries as you need during the shift.",
+    done:"Done",issue:"Issue",na:"N/A",addNote:"+ Add observation",hideNote:"− Hide observation",obs:"Observation",noteReq:"Issue: write what you saw and what was done.",skip:"Skip — this store doesn't have this department, or it's closed",skipped:"Skipped",
+    outRange:"Out of range. Correct it and note it as an Issue.",photos:"Photos",addPhoto:"Add photo",uploading:"Uploading…",phOff:"Photo uploads aren't available right now.",phErr:"Photo didn't upload: ",phWait:"Wait for photos to finish uploading.",remove:"Remove",
+    results:"Shift summary",complete:"Completed",completeSub:"Checks marked Done out of Done + Issue",issuesN:"issues",
+    handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Department issues, needs, wins, vendor follow-ups and logs are passed on automatically. Add anything else here.",
     submit:"Submit shift",copy:"Copy summary",clear:"Clear this shift",clearQ:"Clear every answer for this shift?",clearYes:"Clear",keep:"Keep",
-    needAll:n=>`${n} question${n===1?"":"s"} still need a grade or N/A.`,needMgr:"Type the manager's name.",needNotes:"Add an observation to every question scored 1 or 2.",saving:"Submitting…",saved:"Shift submitted. The next manager will see your handoff.",dup:"This shift was already submitted for this store and date.",saveErr:"Couldn't submit: ",noDb:"The form isn't connected to the database. Use Copy summary for now.",copied:"Summary copied.",copyErr:"Copy blocked. Select the text below and copy it.",
+    needAll:(n,d)=>`${n} check${n===1?"":"s"} still need an answer${d?` (${d})`:""}.`,needMgr:"Type the manager's name.",needNotes:"Add an observation to every check marked Issue.",needLog:(l)=>`Finish or remove the incomplete entry in ${l}.`,saving:"Submitting…",saved:"Shift submitted. The next manager will see your handoff.",dup:"This shift was already submitted for this store and date.",saveErr:"Couldn't submit: ",noDb:"The form isn't connected to the database. Use Copy summary for now.",copied:"Summary copied.",copyErr:"Copy blocked. Select the text below and copy it.",
     doneTitle:"This shift is already submitted",doneBody:(m,t)=>`Submitted by ${m||"—"} at ${t}. To make changes, contact the office.`,
-    allStores:"All stores",refresh:"Refresh",loading:"Loading…",noHist:"No shifts submitted yet.",histOff:"History isn't connected.",back:"← Back",notReceived:"Not received yet",
-    handoff:"Handoff",tempsH:"Temperatures",graded:"graded"},
-  es:{title:"Revisión Diaria del Gerente",sub:"Calidad y Seguridad Alimentaria · Entrega de turno",tabForm:"Turno de hoy",tabHist:"Historial",store:"Tienda",date:"Fecha",shift:"Turno",am:"Mañana",amSub:"Apertura → entrega a mediodía",pm:"Tarde",pmSub:"Mediodía → cierre",manager:"Gerente en turno",scale:"Escala de evaluación ▾",section:"Sección",
-    gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",submittedAt:"enviado",
-    needsAction:"Requiere acción (calificación 1–2)",tempsOut:"Temperaturas fuera de rango",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
-    na:"N/A",addNote:"+ Agregar observación",hideNote:"− Ocultar observación",obs:"Observación",noteReq:"Calificación 1–2: escribe qué está mal y qué se hizo.",
-    outRange:"Fuera de rango. Corrígelo y anótalo abajo.",photos:"Fotos",addPhoto:"Agregar foto",uploading:"Subiendo…",phOff:"La subida de fotos no está disponible ahora.",phErr:"La foto no se subió: ",phWait:"Espera a que terminen de subir las fotos.",remove:"Quitar foto",
-    results:"Resultados del turno",final:"Calificación del turno",finalSub:"Promedio de las secciones",noFlags:"Nada calificado con 1 o 2.",
-    handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Escribe lo que el siguiente gerente necesita saber. Los puntos con 1–2 y las temperaturas malas se pasan automáticamente.",
+    allStores:"All stores",allDepts:"All departments",refresh:"Refresh",loading:"Loading…",noHist:"No shifts submitted yet.",histOff:"History isn't connected.",back:"← Back",notReceived:"Not received yet",
+    handoff:"Handoff",deptIssues:"Department issues",needsH:"Needs",winsH:"Wins",tasksH:"Improvement tasks",tempsOut:"Temperatures out of range",followUps:"Vendor follow-ups",none:"—",entries:"entries",
+    from:"From",to:"To",run:"Show report",csv:"Download CSV",wNone:"No waste logged for this store, department and dates.",wTotal:"Waste entries",wItems:"Items",wTags:"Tags removed",wDepts:"Departments",wTop:"Top reasons",copyDept:"Copy for department",byShift:"by",tagRemoved:"Tag removed"},
+  es:{title:"Recorrido Diario",sub:"Vista Markets · De gerente a gerente",tabForm:"Turno de hoy",tabHist:"Historial",tabWaste:"Reporte de merma",store:"Tienda",date:"Fecha",shift:"Turno",am:"Mañana",amSub:"Apertura → entrega a mediodía",pm:"Tarde",pmSub:"Mediodía → cierre",manager:"Gerente en turno",
+    gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",submittedAt:"enviado",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
+    walk:"Recorrido por departamento",walkSub:"Recorre cada departamento. Marca cada punto Hecho o Problema y agrega observaciones.",logs:"Registros del turno",logsSub:"Agrega todas las entradas que necesites durante el turno.",
+    done:"Hecho",issue:"Problema",na:"N/A",addNote:"+ Agregar observación",hideNote:"− Ocultar observación",obs:"Observación",noteReq:"Problema: escribe lo que viste y lo que se hizo.",skip:"Omitir — esta tienda no tiene este departamento o está cerrado",skipped:"Omitido",
+    outRange:"Fuera de rango. Corrígelo y anótalo como Problema.",photos:"Fotos",addPhoto:"Agregar foto",uploading:"Subiendo…",phOff:"La subida de fotos no está disponible ahora.",phErr:"La foto no se subió: ",phWait:"Espera a que terminen de subir las fotos.",remove:"Quitar",
+    results:"Resumen del turno",complete:"Completado",completeSub:"Puntos Hecho de Hecho + Problema",issuesN:"problemas",
+    handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Los problemas, necesidades, logros, seguimientos con proveedores y registros se pasan automáticamente. Agrega aquí lo demás.",
     submit:"Enviar turno",copy:"Copiar resumen",clear:"Borrar este turno",clearQ:"¿Borrar todas las respuestas de este turno?",clearYes:"Borrar",keep:"Conservar",
-    needAll:n=>`Faltan ${n} pregunta${n===1?"":"s"} por calificar o marcar N/A.`,needMgr:"Escribe el nombre del gerente.",needNotes:"Agrega una observación a cada pregunta calificada con 1 o 2.",saving:"Enviando…",saved:"Turno enviado. El siguiente gerente verá tu entrega.",dup:"Este turno ya se envió para esta tienda y fecha.",saveErr:"No se pudo enviar: ",noDb:"El formulario no está conectado a la base de datos. Usa Copiar resumen por ahora.",copied:"Resumen copiado.",copyErr:"No se pudo copiar. Selecciona el texto de abajo y cópialo.",
+    needAll:(n,d)=>`Faltan ${n} punto${n===1?"":"s"} por contestar${d?` (${d})`:""}.`,needMgr:"Escribe el nombre del gerente.",needNotes:"Agrega una observación a cada punto marcado Problema.",needLog:(l)=>`Termina o quita la entrada incompleta en ${l}.`,saving:"Enviando…",saved:"Turno enviado. El siguiente gerente verá tu entrega.",dup:"Este turno ya se envió para esta tienda y fecha.",saveErr:"No se pudo enviar: ",noDb:"El formulario no está conectado a la base de datos. Usa Copiar resumen por ahora.",copied:"Resumen copiado.",copyErr:"No se pudo copiar. Selecciona el texto de abajo y cópialo.",
     doneTitle:"Este turno ya fue enviado",doneBody:(m,t)=>`Enviado por ${m||"—"} a las ${t}. Para hacer cambios, contacta a la oficina.`,
-    allStores:"Todas las tiendas",refresh:"Actualizar",loading:"Cargando…",noHist:"Aún no hay turnos enviados.",histOff:"El historial no está conectado.",back:"← Volver",notReceived:"Aún no recibido",
-    handoff:"Entrega",tempsH:"Temperaturas",graded:"calificadas"}
+    allStores:"Todas las tiendas",allDepts:"Todos los departamentos",refresh:"Actualizar",loading:"Cargando…",noHist:"Aún no hay turnos enviados.",histOff:"El historial no está conectado.",back:"← Volver",notReceived:"Aún no recibido",
+    handoff:"Entrega",deptIssues:"Problemas por departamento",needsH:"Necesidades",winsH:"Logros",tasksH:"Tareas de mejora",tempsOut:"Temperaturas fuera de rango",followUps:"Seguimientos con proveedores",none:"—",entries:"entradas",
+    from:"Desde",to:"Hasta",run:"Ver reporte",csv:"Descargar CSV",wNone:"No hay merma registrada para esta tienda, departamento y fechas.",wTotal:"Entradas de merma",wItems:"Productos",wTags:"Etiquetas retiradas",wDepts:"Departamentos",wTop:"Razones principales",copyDept:"Copiar para el departamento",byShift:"por",tagRemoved:"Etiqueta retirada"}
 };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const todayStr = () => { const d=new Date(); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
-const prevDay = s => { const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); };
+const dstr = d => new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const todayStr = () => dstr(new Date());
+const addDays = (s,n) => { const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return dstr(d); };
 const fmtTime = iso => { try{ return new Date(iso).toLocaleTimeString(lang==="es"?"es-MX":"en-US",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
 const fmtDay = s => { try{ return new Date(s+"T12:00:00").toLocaleDateString(lang==="es"?"es-MX":"en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(e){ return s; } };
-const gColor = v => v==null||isNaN(v) ? "var(--na)" : `var(--g${Math.min(5,Math.max(1,Math.round(v)))})`;
-const fmt = v => v==null||isNaN(v) ? "–" : v.toFixed(2);
+const pctColor = p => p==null?"var(--na)":p>=90?"var(--ok)":p>=75?"var(--mid)":p>=60?"var(--warn)":"var(--bad)";
 const ls = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
+const L = (o,k) => o ? (lang==="es" ? (o.es ?? o[k+"_es"]) : (o.en ?? o[k+"_en"])) : "";
+const optLabel = (o,v) => { const src=o==="dept"?deptOpts():OPT[o]; const p=src&&src[v]; return p? p[lang==="es"?1:0] : (v||""); };
+const deptName = k => { const d=DEPTS.find(x=>x.k===k); return d? d[lang] : (k==="other"?optLabel("dept","other"):k); };
 
 let lang = ls.get("dmc-lang")==="es" ? "es" : "en";
 let ctx = { store: ls.get("dmc-store")||"", date: todayStr(), shift: ls.get("dmc-shift-date")===todayStr() ? (ls.get("dmc-shift")||"") : "" };
 let st = blank(), prevRec, curRec = null;
-function blank(){ return {manager:"",grades:{},notes:{},temps:{},hand:{},photos:{}}; }
-const draftKey = () => `dmc2:${ctx.store}:${ctx.date}:${ctx.shift}`;
-function loadDraft(){ st=blank(); const d=ls.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); }catch(e){} } }
-let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>ls.set(draftKey(),JSON.stringify(st)),250); }
-const qOf = sh => LISTS[sh].flatMap(s=>s.items);
-const isLow = g => g===1||g===2;
-const view = () => curRec ? curRec.data : st;   // what the checklist shows
-
-function compute(sh, grades){
-  const secs=LISTS[sh].map(s=>{ const v=s.items.map(i=>grades[i.n]).filter(x=>typeof x==="number"); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; });
-  const h=secs.filter(v=>v!=null); return {secs, final: h.length? h.reduce((a,b)=>a+b,0)/h.length : null};
+function blank(){ return {manager:"",depts:{},logs:{vendors:[],orders:[],waste:[]},hand:{}}; }
+function dstate(s,k){ s.depts[k]=s.depts[k]||{skip:false,checks:{},notes:{},temps:{},f:{},photos:[]}; const d=s.depts[k]; d.checks=d.checks||{}; d.notes=d.notes||{}; d.temps=d.temps||{}; d.f=d.f||{}; d.photos=d.photos||[]; return d; }
+const draftKey = () => `dmc3:${ctx.store}:${ctx.date}:${ctx.shift}`;
+function loadDraft(){
+  st=blank(); const d=ls.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); st.logs=Object.assign({vendors:[],orders:[],waste:[]},st.logs||{}); }catch(e){} }
+  if(!d){ let skips=[]; try{ skips=JSON.parse(ls.get("dmc-skip:"+ctx.store)||"[]"); }catch(e){} skips.forEach(k=>{ dstate(st,k).skip=true; }); }
 }
-function badTemps(sh, temps){ return LISTS[sh].flatMap(s=>s.temps||[]).filter(k=>temps&&temps[k]!==undefined&&temps[k]!==""&&!isNaN(+temps[k])&&!TEMPS[k].ok(+temps[k])); }
+let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>ls.set(draftKey(),JSON.stringify(st)),250); }
+const V = () => curRec ? curRec.data : st;
+const RO = () => !!curRec;
+
+function tally(data){
+  let done=0,issue=0,ans=0,tot=0; const per={};
+  DEPTS.forEach(d=>{ const s=(data.depts||{})[d.k]||{}; if(s.skip){ per[d.k]={skip:true}; return; }
+    let dd=0,di=0,da=0; d.checks.forEach(c=>{ const v=(s.checks||{})[c]; if(v){ da++; if(v==="done") dd++; if(v==="issue") di++; } });
+    const bt=badTemps(d,s.temps); di+=0; per[d.k]={done:dd,issue:di,ans:da,tot:d.checks.length,pct:(dd+di)?Math.round(dd/(dd+di)*100):null,badT:bt};
+    done+=dd; issue+=di; ans+=da; tot+=d.checks.length; });
+  return {done,issue,ans,tot,per,pct:(done+issue)?Math.round(done/(done+issue)*100):null};
+}
+function badTemps(d,temps){ return (d.temps||[]).filter(k=>temps&&temps[k]!==undefined&&temps[k]!==""&&!isNaN(+temps[k])&&!TEMPS[k].ok(+temps[k])); }
+function allBadTemps(data){ return DEPTS.flatMap(d=>{ const s=(data.depts||{})[d.k]; return s&&!s.skip? badTemps(d,s.temps).map(k=>({d,k,v:s.temps[k]})) : []; }); }
 
 /* ---------- text ---------- */
 function applyText(){
   const t=T[lang]; document.documentElement.lang=lang;
   const set=(id,v)=>{ const e=$(id); if(e) e.textContent=v; };
-  set("t-title",t.title); set("t-sub",t.sub); set("tab-form",t.tabForm); set("tab-hist",t.tabHist);
-  set("l-store",t.store); set("l-date",t.date); set("l-shift",t.shift); set("l-am",t.am); set("l-am-sub",t.amSub); set("l-pm",t.pm); set("l-pm-sub",t.pmSub); set("l-manager",t.manager); set("l-scale",t.scale); set("h-refresh",t.refresh);
+  [["t-title",t.title],["t-sub",t.sub],["tab-form",t.tabForm],["tab-hist",t.tabHist],["tab-waste",t.tabWaste],["l-store",t.store],["l-date",t.date],["l-shift",t.shift],["l-am",t.am],["l-am-sub",t.amSub],["l-pm",t.pm],["l-pm-sub",t.pmSub],["l-manager",t.manager],["l-walk",t.walk],["l-walk-sub",t.walkSub],["l-logs",t.logs],["l-logs-sub",t.logsSub],["h-refresh",t.refresh],["l-hstore",t.store],["l-wstore",t.store],["l-wdept",LOGS.waste.fields[0][lang]],["l-wfrom",t.from],["l-wto",t.to],["w-run",t.run],["w-csv",t.csv]].forEach(([i,v])=>set(i,v));
   $("lang-en").setAttribute("aria-pressed",lang==="en"); $("lang-es").setAttribute("aria-pressed",lang==="es");
-  $("scale-list").innerHTML=SCALE.map((s,i)=>`<div class="scale-row"><span class="chip" style="background:var(--g${i+1})">${i+1}</span><span><b>${esc(s[lang][0])}</b> — ${esc(s[lang][1])}</span></div>`).join("");
   $("f-store").innerHTML=`<option value="">—</option>`+STORES.map(s=>`<option ${s===ctx.store?"selected":""}>${s}</option>`).join("");
-  const hv=$("h-store").value||ctx.store||"";
-  $("h-store").innerHTML=`<option value="">${t.allStores}</option>`+STORES.map(s=>`<option ${s===hv?"selected":""}>${s}</option>`).join("");
+  ["h-store","w-store"].forEach(id=>{ const hv=$(id).value||ctx.store||""; $(id).innerHTML=`<option value="">${t.allStores}</option>`+STORES.map(s=>`<option ${s===hv?"selected":""}>${s}</option>`).join(""); });
+  const wd=$("w-dept").value; $("w-dept").innerHTML=`<option value="">${t.allDepts}</option>`+Object.keys(deptOpts()).map(k=>`<option value="${k}" ${k===wd?"selected":""}>${esc(deptName(k))}</option>`).join("");
+  if(!$("w-from").value){ $("w-to").value=todayStr(); $("w-from").value=addDays(todayStr(),-6); }
 }
 
 /* ---------- render shift ---------- */
 function renderAll(){
   const t=T[lang];
-  $("f-date").value=ctx.date; $("f-manager").value=curRec?(curRec.manager||""):(st.manager||""); $("f-manager").disabled=!!curRec;
+  $("f-date").value=ctx.date; $("f-manager").value=curRec?(curRec.manager||""):(st.manager||""); $("f-manager").disabled=RO();
   $("sh-AM").setAttribute("aria-pressed",ctx.shift==="AM"); $("sh-PM").setAttribute("aria-pressed",ctx.shift==="PM");
   const ready=ctx.store&&ctx.date&&ctx.shift;
-  $("gate").hidden=!!ready; $("gate").textContent=t.gate; $("shift-body").hidden=!ready; $("prog").hidden=!ready||!$("view-hist").hidden;
+  $("gate").hidden=!!ready; $("gate").textContent=t.gate; $("shift-body").hidden=!ready; $("prog").hidden=!ready||$("view-form").hidden;
   if(!ready) return;
-  renderHandin(); renderChecklist(); renderHandout(); refresh();
+  const done=RO(); $("already").hidden=!done;
+  if(done) $("already").innerHTML=`<div class="done-banner"><b>${t.doneTitle}</b>${esc(t.doneBody(curRec.manager,fmtTime(curRec.created_at)))}</div>`;
+  renderHandin(); renderDepts(); Object.keys(LOGS).forEach(renderLog); renderHandout(); refresh();
+}
+
+function roLog(log,arr){
+  const t=T[lang]; if(!arr||!arr.length) return "";
+  return arr.map(e=>{
+    if(log==="vendors") return `<div class="ro-entry"><div class="tags"><span class="tag">${esc(e.vendor||"—")}</span>${e.topic?`<span class="tag">${esc(optLabel("vtopic",e.topic))}</span>`:""}${e.dept?`<span class="tag">${esc(deptName(e.dept))}</span>`:""}${e.follow?`<span class="tag red">${esc(LOGS.vendors.fields[4][lang])}</span>`:""}</div><p>${esc(e.notes||"")}</p></div>`;
+    if(log==="orders") return `<div class="ro-entry"><div class="tags"><span class="tag">${esc(optLabel("source",e.source))}</span><span class="tag ${["short","damaged","credit"].includes(e.kind)?"red":""}">${esc(optLabel("okind",e.kind))}</span>${e.ref?`<span class="tag">${esc(e.ref)}</span>`:""}${e.dept?`<span class="tag">${esc(deptName(e.dept))}</span>`:""}</div><p>${esc(e.notes||"")}</p></div>`;
+    return `<div class="ro-entry"><div class="tags"><span class="tag">${esc(deptName(e.dept))}</span><span class="tag red">${esc(e.qty)} ${esc(optLabel("unit",e.unit||"units"))}</span>${e.reason?`<span class="tag">${esc(optLabel("reason",e.reason))}</span>`:""}${e.action?`<span class="tag blue">${esc(optLabel("action",e.action))}</span>`:""}${e.tag?`<span class="tag">${t.tagRemoved}</span>`:""}</div><p><b>${esc(e.item)}</b>${e.notes?` — ${esc(e.notes)}`:""}</p></div>`;
+  }).join("");
+}
+
+function handList(d){
+  const t=T[lang], rows=[];
+  const iss=[], needs=[], wins=[];
+  DEPTS.forEach(dp=>{ const s=(d.depts||{})[dp.k]; if(!s||s.skip) return;
+    const ci=dp.checks.filter(c=>(s.checks||{})[c]==="issue").map(c=>`${CHECKS[c][lang]}${s.notes&&s.notes[c]?`: <i>${esc(s.notes[c])}</i>`:""}`);
+    if(s.f&&s.f.issues) ci.push(`<i>${esc(s.f.issues)}</i>`);
+    if(ci.length) iss.push(`<li><b>${esc(dp[lang])}</b> — ${ci.join("; ")}</li>`);
+    if(s.f&&s.f.needs) needs.push(`<li><b>${esc(dp[lang])}</b> — ${esc(s.f.needs)}</li>`);
+    if(s.f&&s.f.wins) wins.push(`<li><b>${esc(dp[lang])}</b> — ${esc(s.f.wins)}</li>`);
+  });
+  const bt=allBadTemps(d).map(x=>`<li><b>${esc(x.d[lang])}</b> — ${esc(TEMPS[x.k][lang])}: ${esc(x.v)}°F</li>`);
+  HANDOFF.forEach(f=>{ if(d.hand&&d.hand[f.k]) rows.push(`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`); });
+  if(iss.length) rows.push(`<div class="hn-row"><b style="color:var(--bad)">${t.deptIssues}</b><div><ul class="ilist">${iss.join("")}</ul></div></div>`);
+  if(bt.length) rows.push(`<div class="hn-row"><b style="color:var(--bad)">${t.tempsOut}</b><div><ul class="ilist">${bt.join("")}</ul></div></div>`);
+  if(needs.length) rows.push(`<div class="hn-row"><b>${t.needsH}</b><div><ul class="ilist">${needs.join("")}</ul></div></div>`);
+  const fu=(d.logs&&d.logs.vendors||[]).filter(e=>e.follow);
+  if(fu.length) rows.push(`<div class="hn-row"><b>${t.followUps}</b><div>${roLog("vendors",fu)}</div></div>`);
+  const ord=(d.logs&&d.logs.orders)||[]; if(ord.length) rows.push(`<div class="hn-row"><b>${LOGS.orders[lang]}</b><div>${roLog("orders",ord)}</div></div>`);
+  const ws=(d.logs&&d.logs.waste)||[]; if(ws.length) rows.push(`<div class="hn-row"><b>${LOGS.waste[lang]}</b><div>${roLog("waste",ws)}</div></div>`);
+  if(wins.length) rows.push(`<div class="hn-row"><b style="color:var(--win)">${t.winsH}</b><div><ul class="ilist">${wins.join("")}</ul></div></div>`);
+  return rows.join("");
 }
 
 function renderHandin(){
-  const t=T[lang], el=$("handin");
-  const title = ctx.shift==="PM" ? t.fromAM : t.fromPM;
+  const t=T[lang], el=$("handin"), title=ctx.shift==="PM"?t.fromAM:t.fromPM;
   if(prevRec===undefined){ el.innerHTML=`<h2>${title}</h2><p class="empty">${t.loading}</p>`; return; }
   if(!prevRec){ el.innerHTML=`<h2>${title}</h2><p class="meta">${t.noHand}</p><p class="empty" style="margin:0">${sb?t.noHandSub:t.noDb}</p>`; return; }
-  const d=prevRec.data||{}, h=d.hand||{}, sh=prevRec.shift;
-  const rows=HANDOFF.filter(f=>h[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(h[f.k])}</span></div>`).join("");
-  const low=qOf(sh).filter(i=>isLow((d.grades||{})[i.n])).map(i=>`<li><b>#${i.n} (${d.grades[i.n]})</b> ${esc(i[lang])}${d.notes&&d.notes[i.n]?` — <i>${esc(d.notes[i.n])}</i>`:""}</li>`).join("");
-  const bt=badTemps(sh,d.temps).map(k=>`<li>${esc(TEMPS[k][lang])}: <b>${esc(d.temps[k])}°F</b></li>`).join("");
-  const ph=Object.values(d.photos||{}).flat();
-  const ack = prevRec.received_by
-    ? `<div class="ack"><span class="ack-done">✓ ${t.receivedBy} ${esc(prevRec.received_by)} · ${fmtTime(prevRec.received_at)}</span></div>`
+  const d=prevRec.data||{}, ty=tally(d);
+  const ack = prevRec.received_by ? `<div class="ack"><span class="ack-done">✓ ${t.receivedBy} ${esc(prevRec.received_by)} · ${fmtTime(prevRec.received_at)}</span></div>`
     : `<div class="ack"><input type="text" id="ack-name" placeholder="${t.yourName}" value="${esc(st.manager||"")}"><button class="btn primary" id="b-ack">${t.markReceived}</button><span class="status" id="ack-status" style="margin:0;width:100%"></span></div>`;
-  el.innerHTML=`<h2>${title}</h2>
-    <p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)} · ${t.final}: <b style="color:${gColor(prevRec.final_grade)}">${fmt(prevRec.final_grade)}</b></p>
-    <div class="hn">${rows||`<span class="empty">—</span>`}
-      ${low?`<div class="hn-row"><b>${t.needsAction}</b><span><ul class="fixlist">${low}</ul></span></div>`:""}
-      ${bt?`<div class="hn-row"><b>${t.tempsOut}</b><span><ul class="fixlist">${bt}</ul></span></div>`:""}
-      ${ph.length?`<div class="hn-row"><b>${t.photos}</b><span class="ph-row">${ph.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</span></div>`:""}
-    </div>${ack}`;
+  el.innerHTML=`<h2>${title}</h2><p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)} · ${t.complete} <b style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</b> · ${ty.issue} ${t.issuesN}</p>
+    <div class="hn">${handList(d)||`<span class="empty">${t.none}</span>`}</div>${ack}`;
   const b=$("b-ack"); if(b) b.onclick=ackPrev;
 }
 
-function renderChecklist(){
-  const t=T[lang], v=view(), done=!!curRec, dis=done?"disabled":"";
-  $("already").hidden=!done;
-  if(done) $("already").innerHTML=`<div class="done-banner"><b>${t.doneTitle}</b>${esc(t.doneBody(curRec.manager,fmtTime(curRec.created_at)))}</div>`;
-  $("checklist").innerHTML=LISTS[ctx.shift].map((s,si)=>`
-    <section class="card sec" id="sec-${si}">
-      <div class="sec-head" data-sec="${si}" role="button" tabindex="0" aria-expanded="true">
-        <h2><small>${t.section} ${si+1}</small>${esc(s[lang])}</h2>
-        <div class="sec-meta"><b id="sa-${si}">–</b><span id="sc-${si}">0/${s.items.length}</span></div>
-      </div>
-      <div class="qs">
-      ${s.temps?`<div class="temps">${s.temps.map(k=>{const tp=TEMPS[k]; return `
-        <div class="temp" id="tw-${k}"><label for="tp-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small>
-          <div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${k}" data-temp="${k}" value="${esc((v.temps||{})[k]??"")}" ${dis}><span class="unit">°F</span></div>
-          <div class="flagt" id="tf-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
-      ${s.items.map(it=>{ const k=it.n, note=(v.notes||{})[k]||""; return `
-        <div class="q" id="q-${k}">
-          <div class="q-text"><span class="q-num">${k}</span><span>${esc(it[lang])}</span></div>
-          <div class="grades" role="group" aria-label="Grade question ${k}">
-            ${[1,2,3,4,5].map(g=>`<button class="gbtn" data-k="${k}" data-v="${g}" aria-pressed="false" title="${esc(SCALE[g-1][lang][0])}" ${dis}>${g}</button>`).join("")}
-            <button class="gbtn na" data-k="${k}" data-v="na" aria-pressed="false" ${dis}>${t.na}</button>
+const chevron = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+let openDepts = new Set();
+function renderDepts(){
+  const t=T[lang], v=V(), ro=RO(), dis=ro?"disabled":"";
+  $("depts").innerHTML=DEPTS.map(dp=>{
+    const s=(v.depts||{})[dp.k]||{}; const sub=dp["sub_"+lang];
+    return `<details class="card dept ${s.skip?"skipped":""}" id="dp-${dp.k}" ${openDepts.has(dp.k)?"open":""}>
+      <summary><h2>${esc(dp[lang])}${sub?`<small>${esc(sub)}</small>`:""}</h2><span class="dmeta" id="dm-${dp.k}"></span>${chevron}</summary>
+      <div class="dbody">
+        ${ro?"":`<label class="skip"><input type="checkbox" id="sk-${dp.k}" ${s.skip?"checked":""}> ${t.skip}</label>`}
+        <div id="db-${dp.k}" ${s.skip?"hidden":""}>
+        ${dp.temps?`<div class="temps">${dp.temps.map(k=>{const tp=TEMPS[k]; return `<div class="temp" id="tw-${dp.k}-${k}"><label for="tp-${dp.k}-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small><div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${dp.k}-${k}" value="${esc((s.temps||{})[k]??"")}" ${dis}><span class="unit">°F</span></div><div class="flagt" id="tf-${dp.k}-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
+        ${dp.checks.map(c=>{ const note=(s.notes||{})[c]||""; return `<div class="chk" id="ck-${dp.k}-${c}">
+          <div class="chk-t">${esc(CHECKS[c][lang])}</div><div class="chk-d">${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}</div>
+          <div class="ans" role="group" aria-label="${esc(CHECKS[c][lang])}">
+            ${["done","issue","na"].map(x=>`<button class="abtn" data-d="${dp.k}" data-c="${c}" data-v="${x}" aria-pressed="false" ${dis}>${t[x]}</button>`).join("")}
           </div>
-          ${done?"":`<button class="note-toggle" data-note="${k}" id="nt-${k}">${note?t.hideNote:t.addNote}</button>`}
-          <div class="note" id="nw-${k}" ${note?"":"hidden"}><textarea id="n-${k}" rows="2" placeholder="${t.obs}" ${dis}>${esc(note)}</textarea></div>
-          <div class="need" id="nr-${k}" hidden>${t.noteReq}</div>
-        </div>`;}).join("")}
-        <div class="photos"><span class="label">${t.photos}</span><div class="ph-row" id="phr-${si}"></div>
-          <input type="file" id="pf-${si}" accept="image/*" multiple hidden><div class="ph-msg" id="phm-${si}"></div></div>
-      </div>
-    </section>`).join("");
-  LISTS[ctx.shift].forEach((s,si)=>renderPhotos(si));
+          ${ro?"":`<button class="note-toggle" data-nt="${dp.k}-${c}">${note?t.hideNote:t.addNote}</button>`}
+          <div class="cnote" id="cw-${dp.k}-${c}" ${note?"":"hidden"}><textarea id="cn-${dp.k}-${c}" rows="2" placeholder="${t.obs}" ${dis}>${esc(note)}</textarea></div>
+          <div class="need" id="nr-${dp.k}-${c}" hidden>${t.noteReq}</div></div>`; }).join("")}
+        <div class="dfields">${DFIELDS.map(f=>`<div><label class="label ${f.cls||""}" for="df-${dp.k}-${f.k}">${esc(f[lang])}</label><textarea id="df-${dp.k}-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}" ${dis}>${esc((s.f||{})[f.k]||"")}</textarea></div>`).join("")}</div>
+        <div class="photos"><span class="label">${t.photos}</span><div class="ph-row" id="phr-${dp.k}"></div><input type="file" id="pf-${dp.k}" accept="image/*" multiple hidden><div class="ph-msg" id="phm-${dp.k}"></div></div>
+        </div>
+      </div></details>`;
+  }).join("");
+  DEPTS.forEach(dp=>renderPhotos(dp.k));
 }
 
+function renderLog(log){
+  const t=T[lang], cfg=LOGS[log], el=$("log-"+log), arr=(V().logs||{})[log]||[], ro=RO();
+  let h=`<h2>${esc(cfg[lang])}</h2><p class="hint">${esc(lang==="es"?cfg.hint_es:cfg.hint_en)}</p>`;
+  if(ro){ el.innerHTML=h+(arr.length?`<div style="margin-top:8px">${roLog(log,arr)}</div>`:`<p class="empty">${t.none}</p>`); return; }
+  h+=arr.map((e,i)=>`<div class="entry"><div class="entry-head"><b>${esc(lang==="es"?cfg.entry_es:cfg.entry_en)} ${i+1}</b><button class="rm" data-rmlog="${log}|${i}">${t.remove}</button></div><div class="egrid">${cfg.fields.map(f=>{
+      const id=`lg-${log}-${i}-${f.k}`, val=e[f.k]??"", lab=`<label class="label" for="${id}">${esc(f[lang])}${f.req?" *":""}</label>`, ph=esc(lang==="es"?(f.ph_es||""):(f.ph_en||""));
+      let inp;
+      if(f.t==="select"){ const src=f.o==="dept"?deptOpts():OPT[f.o]; inp=`<select id="${id}"><option value="">—</option>${Object.keys(src).map(k=>`<option value="${k}" ${k===val?"selected":""}>${esc(src[k][lang==="es"?1:0])}</option>`).join("")}</select>`; }
+      else if(f.t==="area") inp=`<textarea id="${id}" rows="2" placeholder="${ph}">${esc(val)}</textarea>`;
+      else if(f.t==="check") return `<label class="cbx ${f.full?"full":""}"><input type="checkbox" id="${id}" ${val?"checked":""}> ${esc(f[lang])}</label>`;
+      else inp=`<input type="${f.t==="number"?"number":"text"}" ${f.t==="number"?'inputmode="decimal" step="0.1" min="0"':""} id="${id}" value="${esc(val)}" placeholder="${ph}" ${f.list?`list="${f.list}"`:""}>`;
+      return `<div class="${f.full?"full":""}">${lab}${inp}</div>`;
+    }).join("")}</div></div>`).join("");
+  h+=`<button class="add" data-addlog="${log}">${esc(lang==="es"?cfg.add_es:cfg.add_en)}</button>`;
+  if(log==="vendors") h+=`<datalist id="vendor-list">${vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`;
+  el.innerHTML=h;
+}
+function vendorNames(){ let s=[]; try{ s=JSON.parse(ls.get("dmc-vendors")||"[]"); }catch(e){} return s; }
+function rememberVendors(){ const s=new Set(vendorNames()); (st.logs.vendors||[]).forEach(e=>{ if(e.vendor) s.add(e.vendor.trim()); }); (st.logs.orders||[]).forEach(e=>{ if(e.source==="dsd"&&e.ref) s.add(e.ref.trim()); }); ls.set("dmc-vendors",JSON.stringify([...s].slice(-80))); }
+
 function renderHandout(){
-  const t=T[lang], done=!!curRec;
-  $("handout").hidden=done; if(done){ $("handout").innerHTML=""; return; }
+  const t=T[lang], ro=RO(); $("handout").hidden=ro; if(ro){ $("handout").innerHTML=""; return; }
   $("handout").innerHTML=`<h2>${ctx.shift==="AM"?t.handTitleAM:t.handTitlePM}</h2><p class="hint">${t.handHint}</p>
     <div class="fields">${HANDOFF.map(f=>`<div><label class="label" for="h-${f.k}">${f[lang]}</label><textarea id="h-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}">${esc(st.hand[f.k]||"")}</textarea></div>`).join("")}</div>
     <div class="actions"><button class="btn primary" id="b-submit">${t.submit}</button><button class="btn" id="b-copy">${t.copy}</button><button class="btn danger" id="b-clear">${t.clear}</button></div>
@@ -420,85 +573,83 @@ function renderHandout(){
     <div class="status" id="status" role="status"></div>`;
   $("b-submit").onclick=submit; $("b-copy").onclick=()=>copyText(summary());
   $("b-clear").onclick=()=>{$("clear-confirm").hidden=false;}; $("b-clear-no").onclick=()=>{$("clear-confirm").hidden=true;};
-  $("b-clear-yes").onclick=()=>{ ls.del(draftKey()); st=blank(); renderAll(); window.scrollTo(0,0); };
-}
-
-function tempState(k,temps){
-  const w=$("tw-"+k); if(!w) return; const raw=(temps||{})[k]; const has=raw!==undefined&&raw!==""&&!isNaN(+raw); const good=has&&TEMPS[k].ok(+raw);
-  w.classList.toggle("good",has&&good); w.classList.toggle("bad",has&&!good); $("tf-"+k).hidden=!(has&&!good);
+  $("b-clear-yes").onclick=()=>{ ls.del(draftKey()); loadDraft(); ls.del(draftKey()); renderAll(); window.scrollTo(0,0); };
 }
 
 function refresh(){
-  if(!ctx.shift) return; const t=T[lang], v=view(), grades=v.grades||{}, notes=v.notes||{};
-  document.querySelectorAll(".gbtn").forEach(b=>{ const g=grades[b.dataset.k], x=b.dataset.v; b.setAttribute("aria-pressed",String(x==="na"?g==="na":g===+x)); });
-  const {secs,final}=compute(ctx.shift,grades); let answered=0;
-  LISTS[ctx.shift].forEach((s,si)=>{
-    const c=s.items.filter(i=>grades[i.n]!=null).length; answered+=c;
-    $("sc-"+si).textContent=`${c}/${s.items.length}`; const el=$("sa-"+si); el.textContent=fmt(secs[si]); el.style.color=secs[si]==null?"var(--muted)":gColor(secs[si]);
-    s.items.forEach(i=>{ const low=isLow(grades[i.n]); $("q-"+i.n).classList.toggle("flag",low); const nr=$("nr-"+i.n); if(nr) nr.hidden=!(low&&!curRec&&!(notes[i.n]||"").trim());
-      if(low&&!curRec){ const w=$("nw-"+i.n); if(w&&w.hidden){ w.hidden=false; const nt=$("nt-"+i.n); if(nt) nt.textContent=t.hideNote; } } });
-    (s.temps||[]).forEach(k=>tempState(k,v.temps));
+  if(!ctx.shift) return; const t=T[lang], v=V(), ro=RO(), ty=tally(v);
+  document.querySelectorAll(".abtn").forEach(b=>{ const s=(v.depts||{})[b.dataset.d]; b.setAttribute("aria-pressed",String(!!s&&(s.checks||{})[b.dataset.c]===b.dataset.v)); });
+  DEPTS.forEach(dp=>{
+    const s=(v.depts||{})[dp.k]||{}, p=ty.per[dp.k], m=$("dm-"+dp.k);
+    if(p.skip) m.innerHTML=`<span class="cnt">${t.skipped}</span>`;
+    else m.innerHTML=`<span class="cnt">${p.ans}/${p.tot}</span>${p.issue||p.badT.length?`<span class="pill bad">${p.issue+p.badT.length}</span>`:""}${p.pct!=null?`<span class="pill ok" style="color:${pctColor(p.pct)}">${p.pct}%</span>`:""}`;
+    $("dp-"+dp.k).classList.toggle("skipped",!!s.skip); const db=$("db-"+dp.k); if(db) db.hidden=!!s.skip;
+    dp.checks.forEach(c=>{ const iss=(s.checks||{})[c]==="issue", note=((s.notes||{})[c]||"").trim();
+      $("ck-"+dp.k+"-"+c).classList.toggle("issue",iss); $("nr-"+dp.k+"-"+c).hidden=!(iss&&!ro&&!note);
+      if(iss&&!ro){ const w=$("cw-"+dp.k+"-"+c); if(w.hidden){ w.hidden=false; const nt=document.querySelector(`[data-nt="${dp.k}-${c}"]`); if(nt) nt.textContent=t.hideNote; } } });
+    (dp.temps||[]).forEach(k=>{ const raw=(s.temps||{})[k], has=raw!==undefined&&raw!==""&&!isNaN(+raw), good=has&&TEMPS[k].ok(+raw), w=$(`tw-${dp.k}-${k}`);
+      w.classList.toggle("good",has&&good); w.classList.toggle("bad",has&&!good); $(`tf-${dp.k}-${k}`).hidden=!(has&&!good); });
   });
-  const n=qOf(ctx.shift).length;
-  $("prog-bar").style.width=(answered/n*100)+"%"; $("prog-txt").textContent=`${answered} / ${n} ${t.graded}`;
-  $("prog-live").textContent=fmt(final); $("prog-live").style.color=final==null?"var(--muted)":gColor(final);
-  const low=qOf(ctx.shift).filter(i=>isLow(grades[i.n])), bt=badTemps(ctx.shift,v.temps);
+  $("prog-bar").style.width=(ty.tot?ty.ans/ty.tot*100:0)+"%"; $("prog-txt").textContent=`${ty.ans} / ${ty.tot}`;
+  $("prog-ok").textContent=ty.pct==null?"–":ty.pct+"%"; $("prog-ok").style.color=pctColor(ty.pct);
+  const nb=ty.issue+allBadTemps(v).length; $("prog-bad").textContent=`${nb} ${t.issue}`;
   $("results").innerHTML=`<h2>${t.results}</h2>
-    <div class="final"><div class="final-num" style="color:${final==null?"var(--muted)":gColor(final)}">${fmt(final)}</div><div class="final-lbl">${t.final}<small>${t.finalSub}</small></div></div>
-    <div class="rows">${LISTS[ctx.shift].map((s,si)=>`<div class="rrow"><span>${si+1}. ${esc(s[lang])}</span><div class="mini"><i style="width:${secs[si]==null?0:secs[si]/5*100}%;background:${gColor(secs[si])}"></i></div><b style="color:${secs[si]==null?"var(--muted)":gColor(secs[si])}">${fmt(secs[si])}</b></div>`).join("")}</div>
-    <h3 style="margin-top:18px;font-size:17px">${t.needsAction}</h3>
-    <div class="flags">${low.length||bt.length? low.map(i=>`<div class="flag-item"><span class="chip" style="background:var(--g${grades[i.n]});width:26px;height:26px;font-size:15px">${grades[i.n]}</span><span><b>#${i.n}</b> ${esc(i[lang])}${notes[i.n]?`<br><span style="color:var(--muted)">${esc(notes[i.n])}</span>`:""}</span></div>`).join("")+bt.map(k=>`<div class="flag-item"><span class="chip" style="background:var(--g1);width:26px;height:26px;font-size:13px">°F</span><span><b>${esc(TEMPS[k][lang])}</b> ${esc(v.temps[k])}°F (${esc(TEMPS[k].rule)})</span></div>`).join("") : `<p class="empty" style="margin:0">${t.noFlags}</p>`}</div>`;
+    <div class="big"><div class="big-num" style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</div><div class="big-lbl">${t.complete}<small>${t.completeSub}</small></div></div>
+    <div class="rows">${DEPTS.filter(d=>!ty.per[d.k].skip).map(d=>{ const p=ty.per[d.k]; return `<div class="rrow"><span>${esc(d[lang])}</span><div class="mini"><i style="width:${p.pct==null?0:p.pct}%;background:${pctColor(p.pct)}"></i></div><b style="color:${pctColor(p.pct)}">${p.pct==null?"–":p.pct+"%"}</b></div>`; }).join("")}</div>
+    <div class="actions" style="margin-top:12px"><span class="pill">${(v.logs.vendors||[]).length} ${esc(LOGS.vendors[lang].toLowerCase())}</span><span class="pill">${(v.logs.orders||[]).length} ${esc(LOGS.orders[lang].toLowerCase())}</span><span class="pill bad">${(v.logs.waste||[]).length} ${esc(LOGS.waste[lang].toLowerCase())}</span></div>`;
 }
 
 /* ---------- photos ---------- */
 let pending=0; const pendingBy={};
-function renderPhotos(si){
-  const row=$("phr-"+si); if(!row) return; const t=T[lang], done=!!curRec;
-  const ids=((view().photos||{})[si])||[];
-  let h=ids.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a>${done?"":`<button class="x" data-rm="${si}|${esc(p)}" aria-label="${t.remove}">×</button>`}</div>`).join("");
-  for(let i=0;i<(pendingBy[si]||0);i++) h+=`<div class="ph busy"><span class="spin">${t.uploading}</span></div>`;
-  if(sb&&!done) h+=`<button class="ph-add" data-addph="${si}"><span><b>+</b>${t.addPhoto}</span></button>`;
+function renderPhotos(dk){
+  const row=$("phr-"+dk); if(!row) return; const t=T[lang], ro=RO();
+  const ids=(((V().depts||{})[dk]||{}).photos)||[];
+  let h=ids.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a>${ro?"":`<button class="x" data-rmph="${dk}|${esc(p)}" aria-label="${t.remove}">×</button>`}</div>`).join("");
+  for(let i=0;i<(pendingBy[dk]||0);i++) h+=`<div class="ph busy"><span class="spin">${t.uploading}</span></div>`;
+  if(sb&&!ro) h+=`<button class="ph-add" data-addph="${dk}"><span><b>+</b>${t.addPhoto}</span></button>`;
   row.innerHTML=h||`<span class="empty">—</span>`;
-  const m=$("phm-"+si); if(m&&!m.classList.contains("err")) m.textContent=(!sb&&!done)?t.phOff:"";
+  const m=$("phm-"+dk); if(m&&!m.classList.contains("err")) m.textContent=(!sb&&!ro)?t.phOff:"";
 }
-function shrink(file){
-  return new Promise(res=>{ const url=URL.createObjectURL(file), img=new Image();
-    img.onload=()=>{ const max=1600; let w=img.naturalWidth,h=img.naturalHeight; const r=Math.min(1,max/Math.max(w,h)); w=Math.round(w*r); h=Math.round(h*r);
-      const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); URL.revokeObjectURL(url); c.toBlob(b=>res(b&&b.size?b:file),"image/jpeg",0.82); };
-    img.onerror=()=>{ URL.revokeObjectURL(url); res(file); }; img.src=url; });
-}
-async function addPhotos(si,files){
-  const t=T[lang], m=$("phm-"+si); m.classList.remove("err"); m.textContent="";
-  for(const f of files){
-    pending++; pendingBy[si]=(pendingBy[si]||0)+1; renderPhotos(si);
-    try{
-      const blob=await shrink(f); const type=blob.type==="image/png"?"image/png":"image/jpeg";
+function shrink(file){ return new Promise(res=>{ const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{ const max=1600; let w=img.naturalWidth,h=img.naturalHeight; const r=Math.min(1,max/Math.max(w,h)); w=Math.round(w*r); h=Math.round(h*r); const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); URL.revokeObjectURL(url); c.toBlob(b=>res(b&&b.size?b:file),"image/jpeg",0.82); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); res(file); }; img.src=url; }); }
+async function addPhotos(dk,files){
+  const t=T[lang], m=$("phm-"+dk); m.classList.remove("err"); m.textContent="";
+  for(const f of files){ pending++; pendingBy[dk]=(pendingBy[dk]||0)+1; renderPhotos(dk);
+    try{ const blob=await shrink(f), type=blob.type==="image/png"?"image/png":"image/jpeg";
       const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
-      const path=`daily/${ctx.store}/${ctx.date}/${ctx.shift}-${id}.${type==="image/png"?"png":"jpg"}`;
-      const {error}=await sb.storage.from(CONFIG.BUCKET).upload(path,blob,{contentType:type,upsert:false});
-      if(error) throw error;
-      (st.photos[si]=st.photos[si]||[]).push(path); saveDraft();
+      const path=`walk/${ctx.store}/${ctx.date}/${ctx.shift}-${dk}-${id}.${type==="image/png"?"png":"jpg"}`;
+      const {error}=await sb.storage.from(CONFIG.BUCKET).upload(path,blob,{contentType:type,upsert:false}); if(error) throw error;
+      dstate(st,dk).photos.push(path); saveDraft();
     }catch(e){ m.classList.add("err"); m.textContent=t.phErr+((e&&e.message)||"error"); }
-    finally{ pending--; pendingBy[si]--; renderPhotos(si); }
-  }
+    finally{ pending--; pendingBy[dk]--; renderPhotos(dk); } }
 }
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
-  const g=e.target.closest(".gbtn");
-  if(g&&!curRec){ const k=g.dataset.k, v=g.dataset.v==="na"?"na":+g.dataset.v; if(st.grades[k]===v) delete st.grades[k]; else st.grades[k]=v; saveDraft(); refresh(); if(isLow(st.grades[k])){ const ta=$("n-"+k); if(ta&&!ta.value) ta.focus(); } return; }
-  const nt=e.target.closest(".note-toggle"); if(nt){ const k=nt.dataset.note, w=$("nw-"+k); w.hidden=!w.hidden; nt.textContent=w.hidden?T[lang].addNote:T[lang].hideNote; if(!w.hidden) $("n-"+k).focus(); return; }
+  if(RO()) return;
+  const b=e.target.closest(".abtn"); if(b){ const s=dstate(st,b.dataset.d), c=b.dataset.c, v=b.dataset.v; if(s.checks[c]===v) delete s.checks[c]; else s.checks[c]=v; saveDraft(); refresh(); if(v==="issue"&&s.checks[c]){ const ta=$(`cn-${b.dataset.d}-${c}`); if(ta&&!ta.value) ta.focus(); } return; }
+  const nt=e.target.closest("[data-nt]"); if(nt){ const w=$("cw-"+nt.dataset.nt); w.hidden=!w.hidden; nt.textContent=w.hidden?T[lang].addNote:T[lang].hideNote; if(!w.hidden) $("cn-"+nt.dataset.nt).focus(); return; }
   const a=e.target.closest("[data-addph]"); if(a){ $("pf-"+a.dataset.addph).click(); return; }
-  const x=e.target.closest("[data-rm]"); if(x){ e.preventDefault(); const [si,p]=x.dataset.rm.split("|"); st.photos[si]=(st.photos[si]||[]).filter(v=>v!==p); saveDraft(); renderPhotos(+si); return; }
-  const sh=e.target.closest(".sec-head"); if(sh) toggleSec(sh);
+  const x=e.target.closest("[data-rmph]"); if(x){ e.preventDefault(); const [dk,p]=x.dataset.rmph.split("|"); const s=dstate(st,dk); s.photos=s.photos.filter(v=>v!==p); saveDraft(); renderPhotos(dk); return; }
+  const al=e.target.closest("[data-addlog]"); if(al){ const lg=al.dataset.addlog; st.logs[lg].push(lg==="waste"?{unit:"units",at:new Date().toISOString()}:{at:new Date().toISOString()}); saveDraft(); renderLog(lg); refresh(); const n=st.logs[lg].length-1; const f=$(`lg-${lg}-${n}-${LOGS[lg].fields[0].k}`); if(f) f.focus(); return; }
+  const rl=e.target.closest("[data-rmlog]"); if(rl){ const [lg,i]=rl.dataset.rmlog.split("|"); st.logs[lg].splice(+i,1); saveDraft(); renderLog(lg); refresh(); return; }
 });
-document.addEventListener("keydown",e=>{ const sh=e.target.closest&&e.target.closest(".sec-head"); if(sh&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggleSec(sh);} });
-function toggleSec(sh){ const s=sh.parentElement; s.classList.toggle("collapsed"); sh.setAttribute("aria-expanded",String(!s.classList.contains("collapsed"))); }
-document.addEventListener("change",e=>{ const id=e.target.id||""; if(id.startsWith("pf-")&&e.target.files.length){ addPhotos(+id.slice(3),[...e.target.files]); e.target.value=""; } });
+document.addEventListener("toggle",e=>{ const d=e.target; if(d.classList&&d.classList.contains("dept")){ const k=d.id.slice(3); if(d.open) openDepts.add(k); else openDepts.delete(k); } },true);
+document.addEventListener("change",e=>{
+  const el=e.target, id=el.id||"";
+  if(id.startsWith("pf-")&&el.files.length){ addPhotos(id.slice(3),[...el.files]); el.value=""; return; }
+  if(RO()) return;
+  if(id.startsWith("sk-")){ const k=id.slice(3); dstate(st,k).skip=el.checked; saveDraft(); refresh(); return; }
+  if(id.startsWith("lg-")) logInput(el);
+});
+function logInput(el){ const [,lg,i,k]=el.id.split("-"); const e=st.logs[lg][+i]; if(!e) return; e[k]=el.type==="checkbox"?el.checked:el.value; saveDraft(); }
 document.addEventListener("input",e=>{
-  const el=e.target, id=el.id||""; if(curRec) return;
-  if(id.startsWith("n-")){ const k=id.slice(2); if(el.value) st.notes[k]=el.value; else delete st.notes[k]; saveDraft(); clearTimeout(window._rf); window._rf=setTimeout(refresh,400); return; }
-  if(el.dataset&&el.dataset.temp){ st.temps[el.dataset.temp]=el.value; saveDraft(); clearTimeout(window._rt); window._rt=setTimeout(refresh,300); return; }
+  const el=e.target, id=el.id||""; if(RO()) return;
+  if(id.startsWith("cn-")){ const [,dk,c]=id.split("-"); const s=dstate(st,dk); if(el.value) s.notes[c]=el.value; else delete s.notes[c]; saveDraft(); clearTimeout(window._rf); window._rf=setTimeout(refresh,400); return; }
+  if(id.startsWith("tp-")){ const [,dk,k]=id.split("-"); dstate(st,dk).temps[k]=el.value; saveDraft(); clearTimeout(window._rt); window._rt=setTimeout(refresh,300); return; }
+  if(id.startsWith("df-")){ const [,dk,k]=id.split("-"); dstate(st,dk).f[k]=el.value; saveDraft(); return; }
+  if(id.startsWith("lg-")&&el.type!=="checkbox"&&el.tagName!=="SELECT"){ logInput(el); return; }
   if(id.startsWith("h-")&&id!=="h-store"){ st.hand[id.slice(2)]=el.value; saveDraft(); return; }
   if(id==="f-manager"){ st.manager=el.value; saveDraft(); }
 });
@@ -507,9 +658,15 @@ $("f-date").addEventListener("change",e=>{ ctx.date=e.target.value||todayStr(); 
 $("sh-AM").onclick=()=>{ ctx.shift="AM"; switchShift(); };
 $("sh-PM").onclick=()=>{ ctx.shift="PM"; switchShift(); };
 $("lang-en").onclick=()=>setLang("en"); $("lang-es").onclick=()=>setLang("es");
-function setLang(l){ lang=l; ls.set("dmc-lang",l); applyText(); renderAll(); if(!$("view-hist").hidden){ if(openId) showDetail(openId); else renderHist(); } }
-function setTab(w){ const f=w==="form"; $("view-form").hidden=!f; $("view-hist").hidden=f; $("prog").hidden=!f||!(ctx.store&&ctx.shift); $("tab-form").setAttribute("aria-selected",f); $("tab-hist").setAttribute("aria-selected",!f); if(!f){ if(!$("h-store").value&&ctx.store) $("h-store").value=ctx.store; loadHist(); } window.scrollTo(0,0); }
-$("tab-form").onclick=()=>setTab("form"); $("tab-hist").onclick=()=>setTab("hist");
+function setLang(l){ lang=l; ls.set("dmc-lang",l); applyText(); renderAll(); if(!$("view-hist").hidden){ if(openId) showDetail(openId); else renderHist(); } if(!$("view-waste").hidden&&wRows) renderWaste(); }
+function setTab(w){
+  ["form","hist","waste"].forEach(x=>{ $("view-"+x).hidden=x!==w; $("tab-"+x).setAttribute("aria-selected",String(x===w)); });
+  $("prog").hidden=w!=="form"||!(ctx.store&&ctx.shift);
+  if(w==="hist"){ if(!$("h-store").value&&ctx.store) $("h-store").value=ctx.store; loadHist(); }
+  if(w==="waste"){ if(!$("w-store").value&&ctx.store) $("w-store").value=ctx.store; runWaste(); }
+  window.scrollTo(0,0);
+}
+["form","hist","waste"].forEach(x=>{ $("tab-"+x).onclick=()=>setTab(x); });
 
 async function switchShift(){
   ls.set("dmc-shift",ctx.shift); ls.set("dmc-shift-date",ctx.date);
@@ -517,15 +674,14 @@ async function switchShift(){
   if(!(ctx.store&&ctx.date&&ctx.shift)) return;
   if(!sb){ prevRec=null; renderHandin(); return; }
   const key=JSON.stringify(ctx);
-  const pDate=ctx.shift==="PM"?ctx.date:prevDay(ctx.date), pShift=ctx.shift==="PM"?"AM":"PM";
+  const pDate=ctx.shift==="PM"?ctx.date:addDays(ctx.date,-1), pShift=ctx.shift==="PM"?"AM":"PM";
   const [p,c]=await Promise.all([
     sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",pDate).eq("shift",pShift).maybeSingle(),
     sb.from(CONFIG.TABLE).select("*").eq("store",ctx.store).eq("check_date",ctx.date).eq("shift",ctx.shift).maybeSingle()
   ]);
   if(key!==JSON.stringify(ctx)) return;
-  prevRec=p.error?null:(p.data||null);
-  curRec=c.error?null:(c.data||null);
-  if(curRec){ curRec.data=curRec.data||{}; curRec.data.grades=curRec.data.grades||{}; }
+  const norm=r=>{ if(!r) return null; r.data=r.data||{}; r.data.depts=r.data.depts||{}; r.data.logs=Object.assign({vendors:[],orders:[],waste:[]},r.data.logs||{}); r.data.hand=r.data.hand||{}; return r; };
+  prevRec=p.error?null:norm(p.data); curRec=c.error?null:norm(c.data);
   renderAll();
 }
 
@@ -541,42 +697,59 @@ async function ackPrev(){
 }
 
 function setStatus(m,k){ const s=$("status"); if(s){ s.textContent=m||""; s.className="status"+(k?" "+k:""); } }
+function cleanLogs(){
+  const out={}, bad=[];
+  Object.keys(LOGS).forEach(lg=>{ out[lg]=[]; (st.logs[lg]||[]).forEach((e,i)=>{
+    const filled=LOGS[lg].fields.some(f=>f.t!=="check"&&f.k!=="unit"&&String(e[f.k]??"").trim()!=="");
+    if(!filled) return;
+    const miss=LOGS[lg].fields.filter(f=>f.req&&String(e[f.k]??"").trim()==="");
+    if(miss.length) bad.push({lg,i,k:miss[0].k}); else out[lg].push(Object.assign({},e,lg==="waste"?{qty:+e.qty}:{})); }); });
+  return {out,bad};
+}
 async function submit(){
-  const t=T[lang], qs=qOf(ctx.shift);
+  const t=T[lang];
   if(!(st.manager||"").trim()){ setStatus(t.needMgr,"err"); $("f-manager").focus(); return; }
-  const miss=qs.filter(i=>st.grades[i.n]==null);
-  if(miss.length){ setStatus(t.needAll(miss.length),"err"); $("q-"+miss[0].n).scrollIntoView({block:"center",behavior:"smooth"}); return; }
-  const nn=qs.filter(i=>isLow(st.grades[i.n])&&!(st.notes[i.n]||"").trim());
-  if(nn.length){ setStatus(t.needNotes,"err"); const ta=$("n-"+nn[0].n); ta.scrollIntoView({block:"center",behavior:"smooth"}); ta.focus(); return; }
+  let firstMiss=null, missN=0, missDepts=new Set();
+  DEPTS.forEach(dp=>{ const s=dstate(st,dp.k); if(s.skip) return; dp.checks.forEach(c=>{ if(!s.checks[c]){ missN++; missDepts.add(dp[lang]); if(!firstMiss) firstMiss=[dp.k,c]; } }); });
+  if(missN){ setStatus(t.needAll(missN,[...missDepts].slice(0,3).join(", ")+(missDepts.size>3?"…":"")),"err"); openTo(firstMiss[0],`ck-${firstMiss[0]}-${firstMiss[1]}`); return; }
+  let nn=null; DEPTS.forEach(dp=>{ const s=dstate(st,dp.k); if(s.skip||nn) return; dp.checks.forEach(c=>{ if(!nn&&s.checks[c]==="issue"&&!(s.notes[c]||"").trim()) nn=[dp.k,c]; }); });
+  if(nn){ setStatus(t.needNotes,"err"); openTo(nn[0],`cn-${nn[0]}-${nn[1]}`,true); return; }
+  const {out,bad}=cleanLogs();
+  if(bad.length){ const b=bad[0]; setStatus(t.needLog(LOGS[b.lg][lang]),"err"); const f=$(`lg-${b.lg}-${b.i}-${b.k}`); if(f){ f.scrollIntoView({block:"center",behavior:"smooth"}); f.focus(); } return; }
   if(pending>0){ setStatus(t.phWait,"err"); return; }
   if(!sb){ setStatus(t.noDb,"err"); return; }
-  const {secs,final}=compute(ctx.shift,st.grades);
-  const temps={}; LISTS[ctx.shift].flatMap(s=>s.temps||[]).forEach(k=>{ if(st.temps[k]!==undefined&&st.temps[k]!=="") temps[k]=+st.temps[k]; });
-  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),
-    ok_count:qs.filter(i=>typeof st.grades[i.n]==="number").length, fix_count:qs.filter(i=>isLow(st.grades[i.n])).length+badTemps(ctx.shift,temps).length,
-    final_grade:final==null?null:Math.round(final*100)/100,
-    data:{form:"graded-v2",grades:st.grades,notes:st.notes,temps,hand:st.hand,photos:st.photos,sectionScores:secs,lang}};
+  const data={form:CONFIG.FORM,depts:st.depts,logs:out,hand:st.hand,lang};
+  const ty=tally(data);
+  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),ok_count:ty.done,fix_count:ty.issue+allBadTemps(data).length,final_grade:ty.pct,data};
   $("b-submit").disabled=true; setStatus(t.saving);
-  const {data,error}=await sb.from(CONFIG.TABLE).insert(row).select().single();
+  const {data:rec,error}=await sb.from(CONFIG.TABLE).insert(row).select().single();
   if(error){ setStatus(error.code==="23505"?t.dup:t.saveErr+error.message,"err"); $("b-submit").disabled=false; if(error.code==="23505") switchShift(); return; }
-  ls.del(draftKey()); curRec=data; renderAll(); window.scrollTo(0,0);
+  rememberVendors(); ls.set("dmc-skip:"+ctx.store,JSON.stringify(DEPTS.filter(d=>dstate(st,d.k).skip).map(d=>d.k)));
+  ls.del(draftKey()); curRec=rec; curRec.data.logs=Object.assign({vendors:[],orders:[],waste:[]},curRec.data.logs); renderAll(); window.scrollTo(0,0);
   $("already").innerHTML=`<div class="done-banner"><b>✓ ${t.saved}</b></div>`;
 }
+function openTo(dk,elId,focus){ const d=$("dp-"+dk); if(d&&!d.open){ d.open=true; openDepts.add(dk); } const el=$(elId); if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); if(focus) el.focus(); } }
 
 function summary(rec){
   const t=T[lang]; const r=rec||{store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager,data:st};
-  const d=r.data||{}, g=d.grades||{}, {secs,final}=compute(r.shift,g);
-  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n${t.final}: ${fmt(final)}\n\n`;
-  LISTS[r.shift].forEach((x,i)=>{ s+=`${i+1}. ${x[lang]}: ${fmt(secs[i])}\n`; });
-  const tk=Object.keys(d.temps||{}).filter(k=>d.temps[k]!==""&&d.temps[k]!==undefined);
-  if(tk.length) s+=`\n${t.tempsH}:\n`+tk.map(k=>`  ${TEMPS[k][lang]}: ${d.temps[k]}°F${TEMPS[k].ok(+d.temps[k])?"":" ⚠"}`).join("\n")+"\n";
-  const low=qOf(r.shift).filter(i=>isLow(g[i.n])); if(low.length) s+=`\n${t.needsAction}:\n`+low.map(i=>`  #${i.n} (${g[i.n]}) ${i[lang]}${d.notes&&d.notes[i.n]?` — ${d.notes[i.n]}`:""}`).join("\n")+"\n";
+  const d=r.data||{}, ty=tally(d);
+  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n${t.complete}: ${ty.pct==null?"-":ty.pct+"%"} · ${ty.issue} ${t.issuesN}\n`;
+  DEPTS.forEach(dp=>{ const x=(d.depts||{})[dp.k]; if(!x||x.skip) return; const p=ty.per[dp.k];
+    const lines=[]; dp.checks.forEach(c=>{ if((x.checks||{})[c]==="issue") lines.push(`  ✗ ${CHECKS[c][lang]}${x.notes&&x.notes[c]?`: ${x.notes[c]}`:""}`); else if(x.notes&&x.notes[c]) lines.push(`  • ${CHECKS[c][lang]}: ${x.notes[c]}`); });
+    badTemps(dp,x.temps).forEach(k=>lines.push(`  ⚠ ${TEMPS[k][lang]}: ${x.temps[k]}°F`));
+    DFIELDS.forEach(f=>{ if(x.f&&x.f[f.k]) lines.push(`  ${f[lang]}: ${x.f[f.k]}`); });
+    s+=`\n${dp[lang]} — ${p.pct==null?"-":p.pct+"%"}\n${lines.join("\n")}${lines.length?"\n":""}`; });
+  const lg=d.logs||{};
+  if((lg.vendors||[]).length) s+=`\n${LOGS.vendors[lang]}:\n`+lg.vendors.map(e=>`  ${e.vendor||"-"} (${optLabel("vtopic",e.topic)}${e.dept?", "+deptName(e.dept):""})${e.follow?" [follow-up]":""}: ${e.notes||""}`).join("\n")+"\n";
+  if((lg.orders||[]).length) s+=`\n${LOGS.orders[lang]}:\n`+lg.orders.map(e=>`  ${optLabel("source",e.source)} — ${optLabel("okind",e.kind)}${e.ref?` (${e.ref})`:""}: ${e.notes||""}`).join("\n")+"\n";
+  if((lg.waste||[]).length) s+=`\n${LOGS.waste[lang]}:\n`+lg.waste.map(e=>`  ${deptName(e.dept)}: ${e.qty} ${optLabel("unit",e.unit||"units")} ${e.item} — ${optLabel("reason",e.reason)}${e.action?` → ${optLabel("action",e.action)}`:""}${e.tag?` [${t.tagRemoved}]`:""}${e.notes?`. ${e.notes}`:""}`).join("\n")+"\n";
   const hs=HANDOFF.filter(f=>d.hand&&d.hand[f.k]); if(hs.length) s+=`\n${t.handoff}:\n`+hs.map(f=>`  ${f[lang]}: ${d.hand[f.k]}`).join("\n")+"\n";
   return s;
 }
-async function copyText(txt){
-  try{ await navigator.clipboard.writeText(txt); setStatus(T[lang].copied,"ok"); }
-  catch(e){ setStatus(T[lang].copyErr,"err"); let ta=$("copy-fallback"); if(!ta){ ta=document.createElement("textarea"); ta.id="copy-fallback"; ta.rows=10; ta.style.marginTop="10px"; $("status").after(ta);} ta.value=txt; ta.select(); }
+async function copyText(txt,statusEl){
+  const se=statusEl||$("status");
+  try{ await navigator.clipboard.writeText(txt); if(se){ se.textContent=T[lang].copied; se.className="status ok"; } }
+  catch(e){ if(se){ se.textContent=T[lang].copyErr; se.className="status err"; let ta=document.createElement("textarea"); ta.rows=10; ta.style.marginTop="10px"; ta.value=txt; se.after(ta); ta.select(); } }
 }
 
 /* ---------- history ---------- */
@@ -588,7 +761,7 @@ async function loadHist(){
   let q=sb.from(CONFIG.TABLE).select("*"); const s=$("h-store").value; if(s) q=q.eq("store",s);
   const {data,error}=await q.order("check_date",{ascending:false}).order("shift",{ascending:false}).limit(150);
   if(error){ histState="off"; renderHist(); return; }
-  hist=data.filter(r=>r.data&&r.data.grades); histState="ready"; renderHist();
+  hist=data.filter(r=>r.data&&r.data.form===CONFIG.FORM); histState="ready"; renderHist();
 }
 function renderHist(){
   const t=T[lang], el=$("h-list"); $("h-detail").hidden=true; el.hidden=false; openId=null;
@@ -596,26 +769,77 @@ function renderHist(){
   if(histState!=="ready"){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.loading}</p>`; return; }
   if(!hist.length){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.noHist}</p>`; return; }
   const by={}; hist.forEach(r=>{ (by[r.check_date]=by[r.check_date]||[]).push(r); });
-  el.innerHTML=Object.keys(by).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${by[day].map(r=>`<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--g1)">${t.notReceived}</span>`}${r.fix_count?` · <span style="color:var(--g1)">${r.fix_count} ${t.needsAction.split(" (")[0].toLowerCase()}</span>`:""}</p></span><span class="score" style="background:${gColor(r.final_grade)}">${fmt(r.final_grade)}</span></button>`).join("")}</div>`).join("");
+  el.innerHTML=Object.keys(by).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${by[day].map(r=>{ const w=((r.data.logs||{}).waste||[]).length;
+    return `<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--bad)">${t.notReceived}</span>`} · ${r.fix_count||0} ${t.issuesN}${w?` · ${w} ${esc(LOGS.waste[lang].toLowerCase())}`:""}</p></span><span class="score" style="background:${pctColor(r.final_grade)}">${r.final_grade==null?"–":Math.round(r.final_grade)+"%"}</span></button>`; }).join("")}</div>`).join("");
 }
 $("h-list").addEventListener("click",e=>{ const b=e.target.closest(".hrow"); if(b) showDetail(+b.dataset.id); });
 function showDetail(id){
-  const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data||{}, g=d.grades||{}, {secs,final}=compute(r.shift,g);
-  $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false; const tk=Object.keys(d.temps||{});
+  const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data, ty=tally(d);
+  $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false;
+  const mk=v=>`<span class="mark" style="background:${v==="done"?"var(--ok)":v==="issue"?"var(--bad)":"var(--na)"}">${v?t[v]:"–"}</span>`;
   el.innerHTML=`<button class="btn" id="b-back">${t.back}</button>
     <h2 style="margin-top:14px;font-size:23px">${esc(r.store)} · ${r.shift==="AM"?t.am:t.pm}</h2>
     <p class="empty" style="margin:2px 0 0">${fmtDay(r.check_date)} · ${esc(r.manager||"—")} · ${fmtTime(r.created_at)}</p>
-    <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--g1)">${t.notReceived}</span>`}</p>
-    <div class="final"><div class="final-num" style="color:${gColor(final)}">${fmt(final)}</div><div class="final-lbl">${t.final}<small>${t.finalSub}</small></div></div>
-    <div class="rows">${LISTS[r.shift].map((s,si)=>`<div class="rrow"><span>${si+1}. ${esc(s[lang])}</span><div class="mini"><i style="width:${secs[si]==null?0:secs[si]/5*100}%;background:${gColor(secs[si])}"></i></div><b style="color:${gColor(secs[si])}">${fmt(secs[si])}</b></div>`).join("")}</div>
-    ${HANDOFF.some(f=>d.hand&&d.hand[f.k])?`<h3 style="margin-top:18px;font-size:17px">${t.handoff}</h3><div class="hn" style="margin-top:6px">${HANDOFF.filter(f=>d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>`:""}
-    ${tk.length?`<h3 style="margin-top:18px;font-size:17px">${t.tempsH}</h3><div class="temps">${tk.map(k=>`<div class="temp ${TEMPS[k].ok(+d.temps[k])?"good":"bad"}"><label>${esc(TEMPS[k][lang])}</label><small>${esc(lang==="es"&&TEMPS[k].rules?TEMPS[k].rules:TEMPS[k].rule)}</small><div class="in"><b style="font-family:var(--display);font-size:20px">${esc(d.temps[k])}</b><span class="unit">°F</span></div></div>`).join("")}</div>`:""}
-    ${LISTS[r.shift].map((s,si)=>`<h3 style="font-size:17px;margin-top:16px">${si+1}. ${esc(s[lang])}</h3>`+s.items.map(i=>{ const v=g[i.n]; return `<div class="det-q"><span class="chip" style="width:26px;height:26px;font-size:14px;background:${v==null?"var(--sunk)":v==="na"?"var(--na)":`var(--g${v})`};color:${v==null?"var(--muted)":"#fff"}">${v==null?"·":v==="na"?"–":v}</span><span><b>#${i.n}</b> ${esc(i[lang])}${d.notes&&d.notes[i.n]?`<em>${esc(d.notes[i.n])}</em>`:""}</span></div>`; }).join("")
-      +(((d.photos||{})[si]||[]).length?`<div class="ph-row" style="margin-top:8px">${d.photos[si].map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</div>`:"")).join("")}
+    <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--bad)">${t.notReceived}</span>`}</p>
+    <div class="big"><div class="big-num" style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</div><div class="big-lbl">${t.complete}<small>${ty.issue} ${t.issuesN}</small></div></div>
+    <div class="hn" style="margin-top:10px">${HANDOFF.filter(f=>d.hand&&d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>
+    ${DEPTS.map(dp=>{ const s=(d.depts||{})[dp.k]; if(!s||s.skip) return ""; const p=ty.per[dp.k];
+      return `<div class="det-dept"><h3>${esc(dp[lang])} <span style="color:${pctColor(p.pct)};font-size:16px">${p.pct==null?"":p.pct+"%"}</span></h3>
+        ${(dp.temps||[]).filter(k=>s.temps&&s.temps[k]!==undefined&&s.temps[k]!=="").map(k=>`<div class="det-c"><span class="mark" style="background:${TEMPS[k].ok(+s.temps[k])?"var(--ok)":"var(--bad)"}">${esc(s.temps[k])}°F</span><span>${esc(TEMPS[k][lang])} (${esc(TEMPS[k].rule)})</span></div>`).join("")}
+        ${dp.checks.map(c=>`<div class="det-c">${mk((s.checks||{})[c])}<span>${esc(CHECKS[c][lang])}${s.notes&&s.notes[c]?`<em>${esc(s.notes[c])}</em>`:""}</span></div>`).join("")}
+        ${DFIELDS.filter(f=>s.f&&s.f[f.k]).map(f=>`<div class="hn-row" style="margin-top:6px"><b style="${f.cls==="issues"?"color:var(--bad)":f.cls==="wins"?"color:var(--win)":""}">${esc(f[lang])}</b><span>${esc(s.f[f.k])}</span></div>`).join("")}
+        ${(s.photos||[]).length?`<div class="ph-row" style="margin-top:8px">${s.photos.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</div>`:""}</div>`; }).join("")}
+    ${Object.keys(LOGS).map(lg=>(d.logs||{})[lg]&&d.logs[lg].length?`<div class="det-dept"><h3>${esc(LOGS[lg][lang])}</h3>${roLog(lg,d.logs[lg])}</div>`:"").join("")}
     <div class="actions"><button class="btn" id="b-dcopy">${t.copy}</button></div><div class="status" id="d-status"></div>`;
-  $("b-back").onclick=renderHist;
-  $("b-dcopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(summary(r)); $("d-status").textContent=t.copied; }catch(e){ $("d-status").textContent=t.copyErr; } };
+  $("b-back").onclick=renderHist; $("b-dcopy").onclick=()=>copyText(summary(r),$("d-status"));
   window.scrollTo(0,0);
+}
+
+/* ---------- waste report ---------- */
+let wRows=null;
+$("w-run").onclick=()=>runWaste();
+$("w-csv").onclick=()=>downloadCsv();
+async function runWaste(){
+  const t=T[lang], out=$("w-out");
+  if(!sb){ out.innerHTML=`<p class="empty" style="margin-top:14px">${t.histOff}</p>`; return; }
+  out.innerHTML=`<p class="empty" style="margin-top:14px">${t.loading}</p>`;
+  let q=sb.from(CONFIG.TABLE).select("id,store,check_date,shift,manager,data"); const s=$("w-store").value; if(s) q=q.eq("store",s);
+  const from=$("w-from").value||addDays(todayStr(),-6), to=$("w-to").value||todayStr();
+  const {data,error}=await q.gte("check_date",from).lte("check_date",to).order("check_date",{ascending:false}).limit(1000);
+  if(error){ out.innerHTML=`<p class="empty" style="margin-top:14px">${t.histOff}</p>`; return; }
+  wRows=[]; data.forEach(r=>{ if(!r.data||r.data.form!==CONFIG.FORM) return; ((r.data.logs||{}).waste||[]).forEach(e=>wRows.push(Object.assign({store:r.store,date:r.check_date,shift:r.shift,manager:r.manager},e))); });
+  renderWaste();
+}
+function wFiltered(){ const dk=$("w-dept").value; return (wRows||[]).filter(e=>!dk||e.dept===dk); }
+function renderWaste(){
+  const t=T[lang], out=$("w-out"), rows=wFiltered();
+  if(!rows.length){ out.innerHTML=`<p class="empty" style="margin-top:14px">${t.wNone}</p>`; return; }
+  const by={}; rows.forEach(e=>{ (by[e.dept||"other"]=by[e.dept||"other"]||[]).push(e); });
+  const order=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
+  const reasons={}; rows.forEach(e=>{ reasons[e.reason]=(reasons[e.reason]||0)+1; });
+  const topR=Object.keys(reasons).sort((a,b)=>reasons[b]-reasons[a]).slice(0,2).map(r=>optLabel("reason",r)).join(", ");
+  out.innerHTML=`<div class="stat-grid"><div class="stat"><b>${rows.length}</b><span>${t.wTotal}</span></div><div class="stat"><b>${new Set(rows.map(e=>(e.item||"").toLowerCase().trim())).size}</b><span>${t.wItems}</span></div><div class="stat"><b>${order.length}</b><span>${t.wDepts}</span></div><div class="stat"><b>${rows.filter(e=>e.tag).length}</b><span>${t.wTags}</span></div></div>
+    <p class="empty" style="margin:10px 0 0">${t.wTop}: ${esc(topR)}</p>
+    ${order.map(dk=>{ const list=by[dk]; const qty={}; list.forEach(e=>{ const u=e.unit||"units"; qty[u]=(qty[u]||0)+(+e.qty||0); });
+      return `<section class="card rep-dept"><div><h3>${esc(deptName(dk))}</h3><button class="btn small" data-copydept="${dk}">${t.copyDept}</button></div>
+        <p class="rep-sub">${list.length} ${t.entries} · ${Object.keys(qty).map(u=>`${Math.round(qty[u]*10)/10} ${esc(optLabel("unit",u))}`).join(" · ")}</p>
+        ${list.map(e=>`<div class="witem"><div class="top2"><span>${esc(e.item)}</span><span>${esc(e.qty)} ${esc(optLabel("unit",e.unit||"units"))}</span></div>
+          <div class="meta">${fmtDay(e.date)} · ${esc(e.store)} · ${e.shift} · ${t.byShift} ${esc(e.manager||"—")}</div>
+          <div class="tags">${e.reason?`<span class="tag">${esc(optLabel("reason",e.reason))}</span>`:""}${e.action?`<span class="tag blue">${esc(optLabel("action",e.action))}</span>`:""}${e.tag?`<span class="tag red">${t.tagRemoved}</span>`:""}</div>
+          ${e.notes?`<p>${esc(e.notes)}</p>`:""}</div>`).join("")}
+        <div class="status" id="wc-${dk}"></div></section>`; }).join("")}`;
+}
+$("w-dept").addEventListener("change",()=>{ if(wRows) renderWaste(); });
+$("w-out").addEventListener("click",e=>{ const b=e.target.closest("[data-copydept]"); if(!b) return; const dk=b.dataset.copydept, t=T[lang];
+  const list=wFiltered().filter(x=>(x.dept||"other")===dk);
+  const txt=`${t.tabWaste} — ${deptName(dk)}${$("w-store").value?" — "+$("w-store").value:""} — ${$("w-from").value} → ${$("w-to").value}\n\n`+list.map(x=>`• ${x.item}: ${x.qty} ${optLabel("unit",x.unit||"units")} (${fmtDay(x.date)}, ${x.store} ${x.shift})\n  ${optLabel("reason",x.reason)}${x.action?` → ${optLabel("action",x.action)}`:""}${x.tag?` · ${t.tagRemoved}`:""}${x.notes?`\n  ${x.notes}`:""}`).join("\n");
+  copyText(txt,$("wc-"+dk)); });
+function downloadCsv(){
+  const rows=wFiltered(); if(!rows.length){ return; }
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const head=["Date","Store","Shift","Manager","Department","Item","Qty","Unit","Reason","Recommendation","Tag removed","Notes"];
+  const lines=[head.map(q).join(",")].concat(rows.map(e=>[e.date,e.store,e.shift,e.manager,deptName(e.dept),e.item,e.qty,optLabel("unit",e.unit||"units"),optLabel("reason",e.reason),optLabel("action",e.action),e.tag?"Yes":"",e.notes].map(q).join(",")));
+  const url=URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv"})); const a=document.createElement("a"); a.href=url; a.download=`vista-waste-${$("w-from").value}-to-${$("w-to").value}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 applyText(); switchShift();
