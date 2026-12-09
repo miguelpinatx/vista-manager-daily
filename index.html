@@ -119,6 +119,21 @@ input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--fg);backg
 .cnote{margin-top:6px}
 .chk.issue .cnote textarea{border-color:var(--bad)}
 .need{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:5px}
+.scorebar{display:grid;grid-template-columns:repeat(5,1fr) 1.3fr;gap:6px}
+.sbtn{height:46px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-family:var(--display);font-weight:700;font-size:20px}
+.sbtn.skipb{font-family:var(--body);font-size:13.5px}
+.sbtn[aria-pressed="true"][data-sv="1"]{background:var(--bad);border-color:var(--bad);color:#fff}
+.sbtn[aria-pressed="true"][data-sv="2"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.sbtn[aria-pressed="true"][data-sv="3"]{background:var(--mid);border-color:var(--mid);color:#fff}
+.sbtn[aria-pressed="true"][data-sv="4"]{background:#6f9d34;border-color:#6f9d34;color:#fff}
+.sbtn[aria-pressed="true"][data-sv="5"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sbtn[aria-pressed="true"][data-sv="skip"]{background:var(--na);border-color:var(--na);color:#fff}
+.sbtn:disabled,.fchip:disabled{cursor:default}
+.flags{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:8px 13px;font-size:13.5px;font-weight:600}
+.fchip[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:#fff}
+.fchip[aria-pressed="true"]::before{content:"✗ "}
+.score-pill{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:7px;color:#fff;font-family:var(--display);font-weight:700;font-size:16px}
 .temps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 4px}
 .temp{border:1px solid var(--line);border-radius:10px;padding:10px}
 .temp label{display:block;font-size:13px;font-weight:600}
@@ -298,7 +313,7 @@ const CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbGF4Y3duaGljZ2d6dHl0cHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjg3NjgsImV4cCI6MjEwODcwNDc2OH0.xECvTE9mgOKyN_lQhG1o1J-FMr9lfMypaOquCezhTtE",
   TABLE: "daily_checks",
   BUCKET: "audit-photos",
-  FORM: "walk-v3"
+  FORM: "walk-v4"
 };
 const STORES = ["Alameda","Central","Doniphan","Horizon","Montana","Piedras","Urban"];
 /* ==================== */
@@ -329,23 +344,45 @@ const CHECKS = {
   safety:{en:"Safety",es:"Seguridad",den:"Walkways clear, no wet floors, exits and extinguishers unblocked",des:"Pasillos libres, sin pisos mojados, salidas y extintores despejados"},
   breakroom:{en:"Break room",es:"Comedor",den:"Clean, personal items put away",des:"Limpio, artículos personales guardados"}
 };
-const FOOD = ["hyg","clean","staff","phone","service","prod","label","waste"];
+Object.assign(CHECKS,{
+  equip:{en:"Equipment & repairs",es:"Equipo y reparaciones",den:"Equipment working, repairs reported",des:"Equipo funcionando, reparaciones reportadas"},
+  cash:{en:"Cash office & deposits",es:"Oficina y depósitos",den:"Safe count, deposits and change orders done on time",des:"Conteo de caja fuerte, depósitos y cambio a tiempo"},
+  paper:{en:"Paperwork & reports",es:"Papeleo y reportes",den:"Logs, invoices and reports filed and up to date",des:"Bitácoras, facturas y reportes al día"},
+  tags:{en:"Price changes & tags",es:"Cambios de precio y etiquetas",den:"Price changes done, shelf tags hung, sale tags up and down on time",des:"Cambios de precio hechos, etiquetas colgadas, ofertas puestas y quitadas a tiempo"},
+  arrange:{en:"Arrangements & displays",es:"Arreglos y exhibición",den:"Flowers fresh, water changed, buckets and displays full",des:"Flores frescas, agua cambiada, cubetas y exhibición llenas"},
+  orders:{en:"Orders & out-of-stocks",es:"Pedidos y faltantes",den:"Orders placed on time, no empty spots",des:"Pedidos a tiempo, sin huecos"},
+  temp:{en:"Temperatures",es:"Temperaturas",den:"Cases and coolers in range",des:"Vitrinas y refrigeradores en rango"}
+});
+const FOOD = ["hyg","clean","staff","phone","service","prod","label","waste","equip"];
 const DEPTS = [
-  {k:"front",en:"Front End",es:"Cajas (Front End)",sub_en:"Cashiers, head cashiers, office",sub_es:"Cajeros, cajeros principales, oficina",checks:["look","clean","staff","phone","service","lanes","tills"]},
-  {k:"grocery",en:"Grocery & Stockers",es:"Abarrotes y Surtidores",checks:["look","clean","staff","phone","service","stock","dates","prices"]},
-  {k:"produce",en:"Produce",es:"Frutas y Verduras",checks:["hyg","clean","staff","phone","service","fresh","stock","waste"]},
-  {k:"meat",en:"Meat Market",es:"Carnicería",checks:FOOD,temps:["meatcase"]},
-  {k:"hotdeli",en:"Hot Deli",es:"Deli Caliente",checks:FOOD,temps:["hot"]},
-  {k:"colddeli",en:"Cold Deli & Salads",es:"Deli Frío y Ensaladas",sub_en:"Includes cut fruit and aguas frescas",sub_es:"Incluye fruta picada y aguas frescas",checks:FOOD,temps:["case"]},
+  {k:"front",en:"Front End (Cashiers)",es:"Cajas (Cajeros)",checks:["look","clean","staff","phone","service","lanes","tills"]},
+  {k:"office",en:"Head Cashier & Office",es:"Cajero Principal y Oficina",checks:["staff","phone","service","cash","paper"]},
+  {k:"pricing",en:"Pricing",es:"Precios",checks:["tags","prices","paper","staff"]},
+  {k:"grocery",en:"Grocery & Stockers",es:"Abarrotes y Surtidores",checks:["look","clean","staff","phone","service","stock","dates","prices","orders"]},
+  {k:"dairy",en:"Dairy",es:"Lácteos",checks:["clean","stock","dates","prices","orders","waste","temp"],temps:["cooler"]},
+  {k:"frozen",en:"Frozen",es:"Congelados",checks:["clean","stock","dates","prices","orders","temp"],temps:["freezer"]},
+  {k:"produce",en:"Produce",es:"Frutas y Verduras",checks:["hyg","clean","staff","phone","service","fresh","stock","waste","orders"]},
+  {k:"floral",en:"Floral",es:"Florería",checks:["clean","arrange","stock","prices","waste"]},
+  {k:"meat",en:"Meat Market",es:"Carnicería",sub_en:"Meat and chicken",sub_es:"Carne y pollo",checks:[...FOOD,"temp"],temps:["meatcase"]},
+  {k:"lunch",en:"Lunch Meats & Cheese",es:"Carnes Frías y Quesos",checks:["clean","stock","dates","prices","waste","temp"],temps:["case"]},
+  {k:"hotdeli",en:"Hot Deli",es:"Deli Caliente",checks:[...FOOD,"temp"],temps:["hot"]},
+  {k:"colddeli",en:"Cold Deli & Aguas Frescas",es:"Deli Frío y Aguas Frescas",checks:[...FOOD,"temp"],temps:["case"]},
+  {k:"salads",en:"Salads & Cut Fruit",es:"Ensaladas y Fruta Picada",checks:[...FOOD,"temp"],temps:["case"]},
   {k:"bakery",en:"Bakery",es:"Panadería",checks:FOOD},
   {k:"cakes",en:"Cakes",es:"Pasteles",checks:FOOD},
   {k:"tortilla",en:"Tortillería",es:"Tortillería",checks:FOOD},
-  {k:"dairy",en:"Dairy & Frozen",es:"Lácteos y Congelados",checks:["clean","stock","dates","prices","waste"],temps:["cooler","freezer"]},
-  {k:"store",en:"Store-wide",es:"Toda la tienda",sub_en:"Restrooms, entrance, backroom, safety",sub_es:"Baños, entrada, bodega, seguridad",checks:["restrooms","entrance","backroom","safety","breakroom"]}
+  {k:"store",en:"Maintenance & Store-wide",es:"Mantenimiento y Toda la Tienda",sub_en:"Restrooms, entrance, backroom, safety",sub_es:"Baños, entrada, bodega, seguridad",checks:["restrooms","entrance","backroom","safety","breakroom","equip","staff"]}
+];
+const SCALE = [
+  {en:["Unsatisfactory","Fails to meet expectations; immediate improvement is required."],es:["Insatisfactorio","No cumple con las expectativas; requiere mejora inmediata."]},
+  {en:["Needs Improvement","Partially meets expectations; needs more supervision or training."],es:["Necesita mejora","Cumple parcialmente; requiere más supervisión o capacitación."]},
+  {en:["Satisfactory","Meets expectations and requirements."],es:["Satisfactorio","Cumple con las expectativas y requisitos."]},
+  {en:["Very Good","Meets expectations and sometimes exceeds them."],es:["Muy bueno","Cumple y a veces supera las expectativas."]},
+  {en:["Excellent","Exceeds expectations."],es:["Excelente","Supera las expectativas."]}
 ];
 const TEMPS = {
   hot:{en:"Hot case / bain-marie",es:"Vitrina caliente / baño maría",rule:"140–150°F",ok:v=>v>=135},
-  case:{en:"Deli display case",es:"Vitrina de deli",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
+  case:{en:"Display case",es:"Vitrina refrigerada",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
   meatcase:{en:"Meat case",es:"Vitrina de carne",rule:"28–40°F",ok:v=>v>=26&&v<=40},
   cooler:{en:"Dairy cooler",es:"Refrigerador de lácteos",rule:"32–39°F",ok:v=>v>=32&&v<=39.2},
   freezer:{en:"Freezer",es:"Congelador",rule:"−10°F or colder",rules:"−10°F o menos",ok:v=>v<=-10}
@@ -372,7 +409,7 @@ const LOGS = {
     fields:[{k:"vendor",t:"text",en:"Vendor / rep",es:"Proveedor / representante",req:1,list:"vendor-list"},{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento"},{k:"topic",t:"select",o:"vtopic",en:"Topic",es:"Tema",req:1},{k:"notes",t:"area",en:"Details",es:"Detalles",full:1,req:1,ph_en:"What was discussed, agreed or requested",ph_es:"Qué se habló, acordó o pidió"},{k:"follow",t:"check",en:"Follow-up needed",es:"Requiere seguimiento",full:1}]},
   orders:{en:"Orders & receiving",es:"Pedidos y recepción",hint_en:"Grocery and supply orders, and shipments from AFI, vendors and the Commissary.",hint_es:"Pedidos de abarrotes e insumos, y entregas de AFI, proveedores y el Comisariato.",entry_en:"Order / delivery",entry_es:"Pedido / entrega",add_en:"+ Add order or delivery",add_es:"+ Agregar pedido o entrega",
     fields:[{k:"source",t:"select",o:"source",en:"From",es:"De",req:1},{k:"kind",t:"select",o:"okind",en:"What happened",es:"Qué pasó",req:1},{k:"ref",t:"text",en:"Vendor, invoice or PO #",es:"Proveedor, factura o # de pedido"},{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento"},{k:"notes",t:"area",en:"Notes",es:"Notas",full:1,req:1,ph_en:"Shortages, damages, credits, late or missing items",ph_es:"Faltantes, daños, créditos, productos tardíos o faltantes"}]},
-  waste:{en:"Waste log",es:"Registro de merma",hint_en:"Every item pulled as waste, so each department can adjust production and orders.",hint_es:"Cada producto retirado como merma, para que cada departamento ajuste producción y pedidos.",entry_en:"Waste item",entry_es:"Producto de merma",add_en:"+ Add waste item",add_es:"+ Agregar producto de merma",
+  waste:{en:"Excessive waste",es:"Merma excesiva",hint_en:"Log excessive waste in a department, or grocery items pulled, so each department can adjust production and orders. Routine daily scans don't go here.",hint_es:"Anota merma excesiva en un departamento, o productos de abarrotes retirados, para que cada departamento ajuste producción y pedidos. Lo que se escanea normalmente no va aquí.",entry_en:"Waste item",entry_es:"Producto de merma",add_en:"+ Add waste item",add_es:"+ Agregar producto de merma",
     fields:[{k:"dept",t:"select",o:"dept",en:"Department",es:"Departamento",req:1},{k:"item",t:"text",en:"Item",es:"Producto",req:1,ph_en:"e.g. Chobani Yogurt Cherry",ph_es:"ej. Yogur Chobani de cereza"},{k:"qty",t:"number",en:"Quantity",es:"Cantidad",req:1},{k:"unit",t:"select",o:"unit",en:"Unit",es:"Unidad"},{k:"reason",t:"select",o:"reason",en:"Reason",es:"Razón",req:1},{k:"action",t:"select",o:"action",en:"Recommendation",es:"Recomendación"},{k:"tag",t:"check",en:"Shelf tag removed (stop reorder)",es:"Etiqueta retirada (no volver a pedir)",full:1},{k:"notes",t:"area",en:"Notes on production, reordering or replacing",es:"Notas de producción, re-pedido o reemplazo",full:1,ph_en:"e.g. No sales. Remove from orders and extend facing of banana strawberry, our top seller.",ph_es:"ej. Sin ventas. Quitar de pedidos y extender frente del de plátano fresa, el más vendido."}]}
 };
 const HANDOFF = [
@@ -385,7 +422,7 @@ const T = {
     gate:"Pick the store, date and shift to start.",fromAM:"From this morning",fromPM:"From last night",noHand:"No handoff was submitted by the last shift.",noHandSub:"Check with the previous manager before you start.",submittedAt:"submitted",receivedBy:"Received by",yourName:"Your name",markReceived:"Mark received",needName:"Type your name first.",
     walk:"Department walkthrough",walkSub:"Walk each department. Mark each check Done or Issue and add observations.",logs:"Shift logs",logsSub:"Add as many entries as you need during the shift.",
     done:"Done",issue:"Issue",na:"N/A",addNote:"+ Add observation",hideNote:"− Hide observation",obs:"Observation",noteReq:"Issue: write what you saw and what was done.",skip:"Skip — this store doesn't have this department, or it's closed",skipped:"Skipped",
-    outRange:"Out of range. Correct it and note it as an Issue.",photos:"Photos",addPhoto:"Add photo",uploading:"Uploading…",phOff:"Photo uploads aren't available right now.",phErr:"Photo didn't upload: ",phWait:"Wait for photos to finish uploading.",remove:"Remove",
+    outRange:"Out of range. Correct it, tap Temperatures and note what was done.",photos:"Photos",addPhoto:"Add photo",uploading:"Uploading…",phOff:"Photo uploads aren't available right now.",phErr:"Photo didn't upload: ",phWait:"Wait for photos to finish uploading.",remove:"Remove",
     results:"Shift summary",complete:"Completed",completeSub:"Checks marked Done out of Done + Issue",issuesN:"issues",
     handTitleAM:"Handoff to the afternoon manager",handTitlePM:"Handoff to tomorrow morning",handHint:"Department issues, needs, wins, vendor follow-ups and logs are passed on automatically. Add anything else here.",
     submit:"Submit shift",copy:"Copy summary",clear:"Clear this shift",clearQ:"Clear every answer for this shift?",clearYes:"Clear",keep:"Keep",
@@ -398,7 +435,7 @@ const T = {
     gate:"Elige la tienda, fecha y turno para empezar.",fromAM:"Del turno de la mañana",fromPM:"Del turno de anoche",noHand:"El turno anterior no envió entrega de turno.",noHandSub:"Habla con el gerente anterior antes de empezar.",submittedAt:"enviado",receivedBy:"Recibido por",yourName:"Tu nombre",markReceived:"Marcar recibido",needName:"Escribe tu nombre primero.",
     walk:"Recorrido por departamento",walkSub:"Recorre cada departamento. Marca cada punto Hecho o Problema y agrega observaciones.",logs:"Registros del turno",logsSub:"Agrega todas las entradas que necesites durante el turno.",
     done:"Hecho",issue:"Problema",na:"N/A",addNote:"+ Agregar observación",hideNote:"− Ocultar observación",obs:"Observación",noteReq:"Problema: escribe lo que viste y lo que se hizo.",skip:"Omitir — esta tienda no tiene este departamento o está cerrado",skipped:"Omitido",
-    outRange:"Fuera de rango. Corrígelo y anótalo como Problema.",photos:"Fotos",addPhoto:"Agregar foto",uploading:"Subiendo…",phOff:"La subida de fotos no está disponible ahora.",phErr:"La foto no se subió: ",phWait:"Espera a que terminen de subir las fotos.",remove:"Quitar",
+    outRange:"Fuera de rango. Corrígelo, toca Temperaturas y anota lo que se hizo.",photos:"Fotos",addPhoto:"Agregar foto",uploading:"Subiendo…",phOff:"La subida de fotos no está disponible ahora.",phErr:"La foto no se subió: ",phWait:"Espera a que terminen de subir las fotos.",remove:"Quitar",
     results:"Resumen del turno",complete:"Completado",completeSub:"Puntos Hecho de Hecho + Problema",issuesN:"problemas",
     handTitleAM:"Entrega al gerente de la tarde",handTitlePM:"Entrega para mañana temprano",handHint:"Los problemas, necesidades, logros, seguimientos con proveedores y registros se pasan automáticamente. Agrega aquí lo demás.",
     submit:"Enviar turno",copy:"Copiar resumen",clear:"Borrar este turno",clearQ:"¿Borrar todas las respuestas de este turno?",clearYes:"Borrar",keep:"Conservar",
@@ -409,6 +446,8 @@ const T = {
     from:"Desde",to:"Hasta",run:"Ver reporte",csv:"Descargar CSV",wNone:"No hay merma registrada para esta tienda, departamento y fechas.",wTotal:"Entradas de merma",wItems:"Productos",wTags:"Etiquetas retiradas",wDepts:"Departamentos",wTop:"Razones principales",copyDept:"Copiar para el departamento",byShift:"por",tagRemoved:"Etiqueta retirada"}
 };
 
+Object.assign(T.en,{walkSub:"Score each department 1–5. Tap only what needs attention and write what you saw. Photos optional.",score:"Department score",skipBtn:"Skip",skipped:"Skipped",lookFor:"Tap anything that needs attention",issueNote:"What did you see? What was done?",noIssues:"No issues reported",scaleTitle:"Scoring scale",needScore:(n,d)=>`${n} department${n===1?"":"s"} still need a score or Skip${d?` (${d})`:""}.`,needNotes:"Write a note for every issue you tapped.",lowNeedsWhy:"Score 1–2: tap the issue or describe it in Issues.",avg:"Store score",avgSub:"Average of department scores",issuesN:"issues"});
+Object.assign(T.es,{walkSub:"Califica cada departamento del 1 al 5. Toca solo lo que necesita atención y escribe lo que viste. Fotos opcionales.",score:"Calificación del departamento",skipBtn:"Omitir",skipped:"Omitido",lookFor:"Toca lo que necesita atención",issueNote:"¿Qué viste? ¿Qué se hizo?",noIssues:"Sin problemas reportados",scaleTitle:"Escala de calificación",needScore:(n,d)=>`Faltan ${n} departamento${n===1?"":"s"} por calificar u omitir${d?` (${d})`:""}.`,needNotes:"Escribe una nota para cada problema que tocaste.",lowNeedsWhy:"Calificación 1–2: toca el problema o descríbelo en Problemas.",avg:"Calificación de la tienda",avgSub:"Promedio de los departamentos",issuesN:"problemas"});
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dstr = d => new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -416,6 +455,8 @@ const todayStr = () => dstr(new Date());
 const addDays = (s,n) => { const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return dstr(d); };
 const fmtTime = iso => { try{ return new Date(iso).toLocaleTimeString(lang==="es"?"es-MX":"en-US",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
 const fmtDay = s => { try{ return new Date(s+"T12:00:00").toLocaleDateString(lang==="es"?"es-MX":"en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(e){ return s; } };
+const gColor = v => v==null||isNaN(v) ? "var(--na)" : ["var(--bad)","var(--warn)","var(--mid)","#6f9d34","var(--ok)"][Math.min(5,Math.max(1,Math.round(v)))-1];
+const fmt = v => v==null||isNaN(v) ? "–" : (+v).toFixed(1);
 const pctColor = p => p==null?"var(--na)":p>=90?"var(--ok)":p>=75?"var(--mid)":p>=60?"var(--warn)":"var(--bad)";
 const ls = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
 const L = (o,k) => o ? (lang==="es" ? (o.es ?? o[k+"_es"]) : (o.en ?? o[k+"_en"])) : "";
@@ -426,8 +467,8 @@ let lang = ls.get("dmc-lang")==="es" ? "es" : "en";
 let ctx = { store: ls.get("dmc-store")||"", date: todayStr(), shift: ls.get("dmc-shift-date")===todayStr() ? (ls.get("dmc-shift")||"") : "" };
 let st = blank(), prevRec, curRec = null;
 function blank(){ return {manager:"",depts:{},logs:{vendors:[],orders:[],waste:[]},hand:{}}; }
-function dstate(s,k){ s.depts[k]=s.depts[k]||{skip:false,checks:{},notes:{},temps:{},f:{},photos:[]}; const d=s.depts[k]; d.checks=d.checks||{}; d.notes=d.notes||{}; d.temps=d.temps||{}; d.f=d.f||{}; d.photos=d.photos||[]; return d; }
-const draftKey = () => `dmc3:${ctx.store}:${ctx.date}:${ctx.shift}`;
+function dstate(s,k){ s.depts[k]=s.depts[k]||{skip:false,score:null,flags:{},notes:{},temps:{},f:{},photos:[]}; const d=s.depts[k]; d.flags=d.flags||{}; d.notes=d.notes||{}; d.temps=d.temps||{}; d.f=d.f||{}; d.photos=d.photos||[]; return d; }
+const draftKey = () => `dmc4:${ctx.store}:${ctx.date}:${ctx.shift}`;
 function loadDraft(){
   st=blank(); const d=ls.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); st.logs=Object.assign({vendors:[],orders:[],waste:[]},st.logs||{}); }catch(e){} }
   if(!d){ let skips=[]; try{ skips=JSON.parse(ls.get("dmc-skip:"+ctx.store)||"[]"); }catch(e){} skips.forEach(k=>{ dstate(st,k).skip=true; }); }
@@ -437,12 +478,14 @@ const V = () => curRec ? curRec.data : st;
 const RO = () => !!curRec;
 
 function tally(data){
-  let done=0,issue=0,ans=0,tot=0; const per={};
-  DEPTS.forEach(d=>{ const s=(data.depts||{})[d.k]||{}; if(s.skip){ per[d.k]={skip:true}; return; }
-    let dd=0,di=0,da=0; d.checks.forEach(c=>{ const v=(s.checks||{})[c]; if(v){ da++; if(v==="done") dd++; if(v==="issue") di++; } });
-    const bt=badTemps(d,s.temps); di+=0; per[d.k]={done:dd,issue:di,ans:da,tot:d.checks.length,pct:(dd+di)?Math.round(dd/(dd+di)*100):null,badT:bt};
-    done+=dd; issue+=di; ans+=da; tot+=d.checks.length; });
-  return {done,issue,ans,tot,per,pct:(done+issue)?Math.round(done/(done+issue)*100):null};
+  let scored=0,sum=0,issues=0,ans=0; const per={};
+  DEPTS.forEach(d=>{ const s=(data.depts||{})[d.k]||{}; const bt=s.skip?[]:badTemps(d,s.temps);
+    const fl=s.skip?[]:d.checks.filter(c=>(s.flags||{})[c]);
+    if(s.skip||s.score) ans++;
+    if(s.skip){ per[d.k]={skip:true,flags:[],badT:[]}; return; }
+    per[d.k]={score:s.score||null,flags:fl,badT:bt,n:fl.length+bt.length};
+    if(s.score){ scored++; sum+=s.score; } issues+=fl.length+bt.length; });
+  return {per,issues,ans,tot:DEPTS.length,avg:scored?sum/scored:null};
 }
 function badTemps(d,temps){ return (d.temps||[]).filter(k=>temps&&temps[k]!==undefined&&temps[k]!==""&&!isNaN(+temps[k])&&!TEMPS[k].ok(+temps[k])); }
 function allBadTemps(data){ return DEPTS.flatMap(d=>{ const s=(data.depts||{})[d.k]; return s&&!s.skip? badTemps(d,s.temps).map(k=>({d,k,v:s.temps[k]})) : []; }); }
@@ -485,9 +528,10 @@ function handList(d){
   const t=T[lang], rows=[];
   const iss=[], needs=[], wins=[];
   DEPTS.forEach(dp=>{ const s=(d.depts||{})[dp.k]; if(!s||s.skip) return;
-    const ci=dp.checks.filter(c=>(s.checks||{})[c]==="issue").map(c=>`${CHECKS[c][lang]}${s.notes&&s.notes[c]?`: <i>${esc(s.notes[c])}</i>`:""}`);
+    const ci=dp.checks.filter(c=>(s.flags||{})[c]).map(c=>`${CHECKS[c][lang]}${s.notes&&s.notes[c]?`: <i>${esc(s.notes[c])}</i>`:""}`);
     if(s.f&&s.f.issues) ci.push(`<i>${esc(s.f.issues)}</i>`);
-    if(ci.length) iss.push(`<li><b>${esc(dp[lang])}</b> — ${ci.join("; ")}</li>`);
+    const sc=s.score?` <b style="color:${gColor(s.score)}">(${s.score})</b>`:"";
+    if(ci.length||(s.score&&s.score<=2)) iss.push(`<li><b>${esc(dp[lang])}</b>${sc} — ${ci.join("; ")||"—"}</li>`);
     if(s.f&&s.f.needs) needs.push(`<li><b>${esc(dp[lang])}</b> — ${esc(s.f.needs)}</li>`);
     if(s.f&&s.f.wins) wins.push(`<li><b>${esc(dp[lang])}</b> — ${esc(s.f.wins)}</li>`);
   });
@@ -511,7 +555,7 @@ function renderHandin(){
   const d=prevRec.data||{}, ty=tally(d);
   const ack = prevRec.received_by ? `<div class="ack"><span class="ack-done">✓ ${t.receivedBy} ${esc(prevRec.received_by)} · ${fmtTime(prevRec.received_at)}</span></div>`
     : `<div class="ack"><input type="text" id="ack-name" placeholder="${t.yourName}" value="${esc(st.manager||"")}"><button class="btn primary" id="b-ack">${t.markReceived}</button><span class="status" id="ack-status" style="margin:0;width:100%"></span></div>`;
-  el.innerHTML=`<h2>${title}</h2><p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)} · ${t.complete} <b style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</b> · ${ty.issue} ${t.issuesN}</p>
+  el.innerHTML=`<h2>${title}</h2><p class="meta">${esc(prevRec.manager||"—")} · ${t.submittedAt} ${fmtDay(prevRec.check_date)} ${fmtTime(prevRec.created_at)} · ${t.avg} <b style="color:${gColor(ty.avg)}">${fmt(ty.avg)}</b> · ${ty.issues} ${t.issuesN}</p>
     <div class="hn">${handList(d)||`<span class="empty">${t.none}</span>`}</div>${ack}`;
   const b=$("b-ack"); if(b) b.onclick=ackPrev;
 }
@@ -520,22 +564,20 @@ const chevron = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="curre
 let openDepts = new Set();
 function renderDepts(){
   const t=T[lang], v=V(), ro=RO(), dis=ro?"disabled":"";
-  $("depts").innerHTML=DEPTS.map(dp=>{
+  $("depts").innerHTML=`<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:600;color:var(--accent);list-style:none">${t.scaleTitle} ▾</summary><div style="display:grid;gap:6px;margin-top:10px">${SCALE.map((x,i)=>`<div style="display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:13.5px"><span class="mark" style="background:${gColor(i+1)};font-size:15px;padding:4px 0">${i+1}</span><span><b>${esc(x[lang][0])}</b> — ${esc(x[lang][1])}</span></div>`).join("")}</div></details>`
+  + DEPTS.map(dp=>{
     const s=(v.depts||{})[dp.k]||{}; const sub=dp["sub_"+lang];
     return `<details class="card dept ${s.skip?"skipped":""}" id="dp-${dp.k}" ${openDepts.has(dp.k)?"open":""}>
       <summary><h2>${esc(dp[lang])}${sub?`<small>${esc(sub)}</small>`:""}</h2><span class="dmeta" id="dm-${dp.k}"></span>${chevron}</summary>
       <div class="dbody">
-        ${ro?"":`<label class="skip"><input type="checkbox" id="sk-${dp.k}" ${s.skip?"checked":""}> ${t.skip}</label>`}
+        <span class="label" style="margin-top:12px">${t.score}</span>
+        <div class="scorebar" role="group" aria-label="${t.score}">${[1,2,3,4,5].map(g=>`<button class="sbtn" data-sd="${dp.k}" data-sv="${g}" title="${esc(SCALE[g-1][lang][0])}" aria-pressed="false" ${dis}>${g}</button>`).join("")}<button class="sbtn skipb" data-sd="${dp.k}" data-sv="skip" aria-pressed="false" ${dis}>${t.skipBtn}</button></div>
+        <div class="need" id="lw-${dp.k}" hidden>${t.lowNeedsWhy}</div>
         <div id="db-${dp.k}" ${s.skip?"hidden":""}>
         ${dp.temps?`<div class="temps">${dp.temps.map(k=>{const tp=TEMPS[k]; return `<div class="temp" id="tw-${dp.k}-${k}"><label for="tp-${dp.k}-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small><div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${dp.k}-${k}" value="${esc((s.temps||{})[k]??"")}" ${dis}><span class="unit">°F</span></div><div class="flagt" id="tf-${dp.k}-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
-        ${dp.checks.map(c=>{ const note=(s.notes||{})[c]||""; return `<div class="chk" id="ck-${dp.k}-${c}">
-          <div class="chk-t">${esc(CHECKS[c][lang])}</div><div class="chk-d">${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}</div>
-          <div class="ans" role="group" aria-label="${esc(CHECKS[c][lang])}">
-            ${["done","issue","na"].map(x=>`<button class="abtn" data-d="${dp.k}" data-c="${c}" data-v="${x}" aria-pressed="false" ${dis}>${t[x]}</button>`).join("")}
-          </div>
-          ${ro?"":`<button class="note-toggle" data-nt="${dp.k}-${c}">${note?t.hideNote:t.addNote}</button>`}
-          <div class="cnote" id="cw-${dp.k}-${c}" ${note?"":"hidden"}><textarea id="cn-${dp.k}-${c}" rows="2" placeholder="${t.obs}" ${dis}>${esc(note)}</textarea></div>
-          <div class="need" id="nr-${dp.k}-${c}" hidden>${t.noteReq}</div></div>`; }).join("")}
+        <span class="label" style="margin-top:12px">${ro?t.issue:t.lookFor}</span>
+        <div class="flags">${dp.checks.map(c=>`<button class="fchip" data-fd="${dp.k}" data-fc="${c}" aria-pressed="false" title="${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}" ${dis}>${esc(CHECKS[c][lang])}</button>`).join("")}</div>
+        <div id="fn-${dp.k}">${dp.checks.map(c=>`<div class="cnote" id="cw-${dp.k}-${c}" hidden><label class="label" for="cn-${dp.k}-${c}" style="color:var(--bad);margin-top:8px">${esc(CHECKS[c][lang])} — <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}</span></label><textarea id="cn-${dp.k}-${c}" rows="2" placeholder="${t.issueNote}" ${dis}>${esc((s.notes||{})[c]||"")}</textarea><div class="need" id="nr-${dp.k}-${c}" hidden>${t.needNotes}</div></div>`).join("")}</div>
         <div class="dfields">${DFIELDS.map(f=>`<div><label class="label ${f.cls||""}" for="df-${dp.k}-${f.k}">${esc(f[lang])}</label><textarea id="df-${dp.k}-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}" ${dis}>${esc((s.f||{})[f.k]||"")}</textarea></div>`).join("")}</div>
         <div class="photos"><span class="label">${t.photos}</span><div class="ph-row" id="phr-${dp.k}"></div><input type="file" id="pf-${dp.k}" accept="image/*" multiple hidden><div class="ph-msg" id="phm-${dp.k}"></div></div>
         </div>
@@ -578,24 +620,26 @@ function renderHandout(){
 
 function refresh(){
   if(!ctx.shift) return; const t=T[lang], v=V(), ro=RO(), ty=tally(v);
-  document.querySelectorAll(".abtn").forEach(b=>{ const s=(v.depts||{})[b.dataset.d]; b.setAttribute("aria-pressed",String(!!s&&(s.checks||{})[b.dataset.c]===b.dataset.v)); });
+  document.querySelectorAll(".sbtn").forEach(b=>{ const s=(v.depts||{})[b.dataset.sd]||{}; b.setAttribute("aria-pressed",String(b.dataset.sv==="skip"?!!s.skip:(!s.skip&&s.score===+b.dataset.sv))); });
+  document.querySelectorAll(".fchip").forEach(b=>{ const s=(v.depts||{})[b.dataset.fd]||{}; b.setAttribute("aria-pressed",String(!!(s.flags||{})[b.dataset.fc])); });
   DEPTS.forEach(dp=>{
     const s=(v.depts||{})[dp.k]||{}, p=ty.per[dp.k], m=$("dm-"+dp.k);
     if(p.skip) m.innerHTML=`<span class="cnt">${t.skipped}</span>`;
-    else m.innerHTML=`<span class="cnt">${p.ans}/${p.tot}</span>${p.issue||p.badT.length?`<span class="pill bad">${p.issue+p.badT.length}</span>`:""}${p.pct!=null?`<span class="pill ok" style="color:${pctColor(p.pct)}">${p.pct}%</span>`:""}`;
+    else m.innerHTML=`${p.n?`<span class="pill bad">${p.n} ${t.issue}</span>`:""}${p.score?`<span class="score-pill" style="background:${gColor(p.score)}">${p.score}</span>`:`<span class="cnt">–</span>`}`;
     $("dp-"+dp.k).classList.toggle("skipped",!!s.skip); const db=$("db-"+dp.k); if(db) db.hidden=!!s.skip;
-    dp.checks.forEach(c=>{ const iss=(s.checks||{})[c]==="issue", note=((s.notes||{})[c]||"").trim();
-      $("ck-"+dp.k+"-"+c).classList.toggle("issue",iss); $("nr-"+dp.k+"-"+c).hidden=!(iss&&!ro&&!note);
-      if(iss&&!ro){ const w=$("cw-"+dp.k+"-"+c); if(w.hidden){ w.hidden=false; const nt=document.querySelector(`[data-nt="${dp.k}-${c}"]`); if(nt) nt.textContent=t.hideNote; } } });
+    const anyFlag=dp.checks.some(c=>(s.flags||{})[c]) || ((s.f||{}).issues||"").trim();
+    $("lw-"+dp.k).hidden=!( !ro && s.score && s.score<=2 && !anyFlag );
+    dp.checks.forEach(c=>{ const on=!!(s.flags||{})[c], note=((s.notes||{})[c]||"").trim();
+      $("cw-"+dp.k+"-"+c).hidden=!on && !(ro&&note); $("nr-"+dp.k+"-"+c).hidden=!(on&&!ro&&!note); });
     (dp.temps||[]).forEach(k=>{ const raw=(s.temps||{})[k], has=raw!==undefined&&raw!==""&&!isNaN(+raw), good=has&&TEMPS[k].ok(+raw), w=$(`tw-${dp.k}-${k}`);
       w.classList.toggle("good",has&&good); w.classList.toggle("bad",has&&!good); $(`tf-${dp.k}-${k}`).hidden=!(has&&!good); });
   });
-  $("prog-bar").style.width=(ty.tot?ty.ans/ty.tot*100:0)+"%"; $("prog-txt").textContent=`${ty.ans} / ${ty.tot}`;
-  $("prog-ok").textContent=ty.pct==null?"–":ty.pct+"%"; $("prog-ok").style.color=pctColor(ty.pct);
-  const nb=ty.issue+allBadTemps(v).length; $("prog-bad").textContent=`${nb} ${t.issue}`;
+  $("prog-bar").style.width=(ty.ans/ty.tot*100)+"%"; $("prog-txt").textContent=`${ty.ans} / ${ty.tot}`;
+  $("prog-ok").textContent=fmt(ty.avg); $("prog-ok").style.color=gColor(ty.avg);
+  $("prog-bad").textContent=`${ty.issues} ${t.issue}`;
   $("results").innerHTML=`<h2>${t.results}</h2>
-    <div class="big"><div class="big-num" style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</div><div class="big-lbl">${t.complete}<small>${t.completeSub}</small></div></div>
-    <div class="rows">${DEPTS.filter(d=>!ty.per[d.k].skip).map(d=>{ const p=ty.per[d.k]; return `<div class="rrow"><span>${esc(d[lang])}</span><div class="mini"><i style="width:${p.pct==null?0:p.pct}%;background:${pctColor(p.pct)}"></i></div><b style="color:${pctColor(p.pct)}">${p.pct==null?"–":p.pct+"%"}</b></div>`; }).join("")}</div>
+    <div class="big"><div class="big-num" style="color:${gColor(ty.avg)}">${fmt(ty.avg)}</div><div class="big-lbl">${t.avg}<small>${t.avgSub} · ${ty.issues} ${t.issuesN}</small></div></div>
+    <div class="rows">${DEPTS.filter(d=>!ty.per[d.k].skip).map(d=>{ const p=ty.per[d.k]; return `<div class="rrow"><span>${esc(d[lang])}${p.n?` <span style="color:var(--bad);font-size:12.5px">· ${p.n}</span>`:""}</span><div class="mini"><i style="width:${p.score?p.score/5*100:0}%;background:${gColor(p.score)}"></i></div><b style="color:${gColor(p.score)}">${p.score||"–"}</b></div>`; }).join("")}</div>
     <div class="actions" style="margin-top:12px"><span class="pill">${(v.logs.vendors||[]).length} ${esc(LOGS.vendors[lang].toLowerCase())}</span><span class="pill">${(v.logs.orders||[]).length} ${esc(LOGS.orders[lang].toLowerCase())}</span><span class="pill bad">${(v.logs.waste||[]).length} ${esc(LOGS.waste[lang].toLowerCase())}</span></div>`;
 }
 
@@ -628,8 +672,8 @@ async function addPhotos(dk,files){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(RO()) return;
-  const b=e.target.closest(".abtn"); if(b){ const s=dstate(st,b.dataset.d), c=b.dataset.c, v=b.dataset.v; if(s.checks[c]===v) delete s.checks[c]; else s.checks[c]=v; saveDraft(); refresh(); if(v==="issue"&&s.checks[c]){ const ta=$(`cn-${b.dataset.d}-${c}`); if(ta&&!ta.value) ta.focus(); } return; }
-  const nt=e.target.closest("[data-nt]"); if(nt){ const w=$("cw-"+nt.dataset.nt); w.hidden=!w.hidden; nt.textContent=w.hidden?T[lang].addNote:T[lang].hideNote; if(!w.hidden) $("cn-"+nt.dataset.nt).focus(); return; }
+  const sb_=e.target.closest(".sbtn"); if(sb_){ const s=dstate(st,sb_.dataset.sd), v=sb_.dataset.sv; if(v==="skip"){ s.skip=!s.skip; if(s.skip) s.score=null; } else { const g=+v; s.skip=false; s.score = s.score===g ? null : g; } saveDraft(); refresh(); return; }
+  const fc=e.target.closest(".fchip"); if(fc){ const s=dstate(st,fc.dataset.fd), c=fc.dataset.fc; if(s.flags[c]) delete s.flags[c]; else s.flags[c]=true; saveDraft(); refresh(); if(s.flags[c]){ const ta=$(`cn-${fc.dataset.fd}-${c}`); if(ta&&!ta.value) ta.focus(); } return; }
   const a=e.target.closest("[data-addph]"); if(a){ $("pf-"+a.dataset.addph).click(); return; }
   const x=e.target.closest("[data-rmph]"); if(x){ e.preventDefault(); const [dk,p]=x.dataset.rmph.split("|"); const s=dstate(st,dk); s.photos=s.photos.filter(v=>v!==p); saveDraft(); renderPhotos(dk); return; }
   const al=e.target.closest("[data-addlog]"); if(al){ const lg=al.dataset.addlog; st.logs[lg].push(lg==="waste"?{unit:"units",at:new Date().toISOString()}:{at:new Date().toISOString()}); saveDraft(); renderLog(lg); refresh(); const n=st.logs[lg].length-1; const f=$(`lg-${lg}-${n}-${LOGS[lg].fields[0].k}`); if(f) f.focus(); return; }
@@ -640,7 +684,6 @@ document.addEventListener("change",e=>{
   const el=e.target, id=el.id||"";
   if(id.startsWith("pf-")&&el.files.length){ addPhotos(id.slice(3),[...el.files]); el.value=""; return; }
   if(RO()) return;
-  if(id.startsWith("sk-")){ const k=id.slice(3); dstate(st,k).skip=el.checked; saveDraft(); refresh(); return; }
   if(id.startsWith("lg-")) logInput(el);
 });
 function logInput(el){ const [,lg,i,k]=el.id.split("-"); const e=st.logs[lg][+i]; if(!e) return; e[k]=el.type==="checkbox"?el.checked:el.value; saveDraft(); }
@@ -709,18 +752,19 @@ function cleanLogs(){
 async function submit(){
   const t=T[lang];
   if(!(st.manager||"").trim()){ setStatus(t.needMgr,"err"); $("f-manager").focus(); return; }
-  let firstMiss=null, missN=0, missDepts=new Set();
-  DEPTS.forEach(dp=>{ const s=dstate(st,dp.k); if(s.skip) return; dp.checks.forEach(c=>{ if(!s.checks[c]){ missN++; missDepts.add(dp[lang]); if(!firstMiss) firstMiss=[dp.k,c]; } }); });
-  if(missN){ setStatus(t.needAll(missN,[...missDepts].slice(0,3).join(", ")+(missDepts.size>3?"…":"")),"err"); openTo(firstMiss[0],`ck-${firstMiss[0]}-${firstMiss[1]}`); return; }
-  let nn=null; DEPTS.forEach(dp=>{ const s=dstate(st,dp.k); if(s.skip||nn) return; dp.checks.forEach(c=>{ if(!nn&&s.checks[c]==="issue"&&!(s.notes[c]||"").trim()) nn=[dp.k,c]; }); });
+  const miss=DEPTS.filter(dp=>{ const s=dstate(st,dp.k); return !s.skip&&!s.score; });
+  if(miss.length){ setStatus(t.needScore(miss.length,miss.slice(0,3).map(d=>d[lang]).join(", ")+(miss.length>3?"…":"")),"err"); openTo(miss[0].k,"dp-"+miss[0].k); return; }
+  let nn=null; DEPTS.forEach(dp=>{ const s=dstate(st,dp.k); if(s.skip||nn) return; dp.checks.forEach(c=>{ if(!nn&&s.flags[c]&&!(s.notes[c]||"").trim()) nn=[dp.k,c]; }); });
   if(nn){ setStatus(t.needNotes,"err"); openTo(nn[0],`cn-${nn[0]}-${nn[1]}`,true); return; }
+  const low=DEPTS.find(dp=>{ const s=dstate(st,dp.k); return !s.skip&&s.score<=2&&!dp.checks.some(c=>s.flags[c])&&!((s.f.issues||"").trim()); });
+  if(low){ setStatus(t.lowNeedsWhy+` (${low[lang]})`,"err"); openTo(low.k,"dp-"+low.k); return; }
   const {out,bad}=cleanLogs();
   if(bad.length){ const b=bad[0]; setStatus(t.needLog(LOGS[b.lg][lang]),"err"); const f=$(`lg-${b.lg}-${b.i}-${b.k}`); if(f){ f.scrollIntoView({block:"center",behavior:"smooth"}); f.focus(); } return; }
   if(pending>0){ setStatus(t.phWait,"err"); return; }
   if(!sb){ setStatus(t.noDb,"err"); return; }
   const data={form:CONFIG.FORM,depts:st.depts,logs:out,hand:st.hand,lang};
   const ty=tally(data);
-  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),ok_count:ty.done,fix_count:ty.issue+allBadTemps(data).length,final_grade:ty.pct,data};
+  const row={store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager.trim(),ok_count:DEPTS.filter(d=>ty.per[d.k].score).length,fix_count:ty.issues,final_grade:ty.avg==null?null:Math.round(ty.avg*100)/100,data};
   $("b-submit").disabled=true; setStatus(t.saving);
   const {data:rec,error}=await sb.from(CONFIG.TABLE).insert(row).select().single();
   if(error){ setStatus(error.code==="23505"?t.dup:t.saveErr+error.message,"err"); $("b-submit").disabled=false; if(error.code==="23505") switchShift(); return; }
@@ -733,12 +777,12 @@ function openTo(dk,elId,focus){ const d=$("dp-"+dk); if(d&&!d.open){ d.open=true
 function summary(rec){
   const t=T[lang]; const r=rec||{store:ctx.store,check_date:ctx.date,shift:ctx.shift,manager:st.manager,data:st};
   const d=r.data||{}, ty=tally(d);
-  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n${t.complete}: ${ty.pct==null?"-":ty.pct+"%"} · ${ty.issue} ${t.issuesN}\n`;
-  DEPTS.forEach(dp=>{ const x=(d.depts||{})[dp.k]; if(!x||x.skip) return; const p=ty.per[dp.k];
-    const lines=[]; dp.checks.forEach(c=>{ if((x.checks||{})[c]==="issue") lines.push(`  ✗ ${CHECKS[c][lang]}${x.notes&&x.notes[c]?`: ${x.notes[c]}`:""}`); else if(x.notes&&x.notes[c]) lines.push(`  • ${CHECKS[c][lang]}: ${x.notes[c]}`); });
+  let s=`${t.title} — ${r.store} — ${r.check_date} — ${r.shift==="AM"?t.am:t.pm}\n${t.manager}: ${r.manager||"-"}\n${t.avg}: ${fmt(ty.avg)} · ${ty.issues} ${t.issuesN}\n`;
+  DEPTS.forEach(dp=>{ const x=(d.depts||{})[dp.k]; if(!x||x.skip) return;
+    const lines=[]; dp.checks.forEach(c=>{ if((x.flags||{})[c]) lines.push(`  ✗ ${CHECKS[c][lang]}${x.notes&&x.notes[c]?`: ${x.notes[c]}`:""}`); });
     badTemps(dp,x.temps).forEach(k=>lines.push(`  ⚠ ${TEMPS[k][lang]}: ${x.temps[k]}°F`));
     DFIELDS.forEach(f=>{ if(x.f&&x.f[f.k]) lines.push(`  ${f[lang]}: ${x.f[f.k]}`); });
-    s+=`\n${dp[lang]} — ${p.pct==null?"-":p.pct+"%"}\n${lines.join("\n")}${lines.length?"\n":""}`; });
+    s+=`\n${dp[lang]} — ${x.score||"-"}/5\n${lines.join("\n")}${lines.length?"\n":""}`; });
   const lg=d.logs||{};
   if((lg.vendors||[]).length) s+=`\n${LOGS.vendors[lang]}:\n`+lg.vendors.map(e=>`  ${e.vendor||"-"} (${optLabel("vtopic",e.topic)}${e.dept?", "+deptName(e.dept):""})${e.follow?" [follow-up]":""}: ${e.notes||""}`).join("\n")+"\n";
   if((lg.orders||[]).length) s+=`\n${LOGS.orders[lang]}:\n`+lg.orders.map(e=>`  ${optLabel("source",e.source)} — ${optLabel("okind",e.kind)}${e.ref?` (${e.ref})`:""}: ${e.notes||""}`).join("\n")+"\n";
@@ -770,23 +814,22 @@ function renderHist(){
   if(!hist.length){ el.innerHTML=`<p class="empty" style="margin-top:14px">${t.noHist}</p>`; return; }
   const by={}; hist.forEach(r=>{ (by[r.check_date]=by[r.check_date]||[]).push(r); });
   el.innerHTML=Object.keys(by).map(day=>`<div class="day"><h3>${fmtDay(day)}</h3>${by[day].map(r=>{ const w=((r.data.logs||{}).waste||[]).length;
-    return `<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--bad)">${t.notReceived}</span>`} · ${r.fix_count||0} ${t.issuesN}${w?` · ${w} ${esc(LOGS.waste[lang].toLowerCase())}`:""}</p></span><span class="score" style="background:${pctColor(r.final_grade)}">${r.final_grade==null?"–":Math.round(r.final_grade)+"%"}</span></button>`; }).join("")}</div>`).join("");
+    return `<button class="hrow" data-id="${r.id}"><span class="sh">${r.shift}</span><span style="min-width:0"><h4>${$("h-store").value?"":esc(r.store)+" · "}${esc(r.manager||"—")}</h4><p>${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)}`:`<span style="color:var(--bad)">${t.notReceived}</span>`} · ${r.fix_count||0} ${t.issuesN}${w?` · ${w} ${esc(LOGS.waste[lang].toLowerCase())}`:""}</p></span><span class="score" style="background:${gColor(r.final_grade)}">${fmt(r.final_grade)}</span></button>`; }).join("")}</div>`).join("");
 }
 $("h-list").addEventListener("click",e=>{ const b=e.target.closest(".hrow"); if(b) showDetail(+b.dataset.id); });
 function showDetail(id){
   const r=hist.find(x=>x.id===id); if(!r) return; openId=id; const t=T[lang], d=r.data, ty=tally(d);
   $("h-list").hidden=true; const el=$("h-detail"); el.hidden=false;
-  const mk=v=>`<span class="mark" style="background:${v==="done"?"var(--ok)":v==="issue"?"var(--bad)":"var(--na)"}">${v?t[v]:"–"}</span>`;
   el.innerHTML=`<button class="btn" id="b-back">${t.back}</button>
     <h2 style="margin-top:14px;font-size:23px">${esc(r.store)} · ${r.shift==="AM"?t.am:t.pm}</h2>
     <p class="empty" style="margin:2px 0 0">${fmtDay(r.check_date)} · ${esc(r.manager||"—")} · ${fmtTime(r.created_at)}</p>
     <p style="margin:6px 0 0;font-size:14px">${r.received_by?`✓ ${t.receivedBy} ${esc(r.received_by)} · ${fmtTime(r.received_at)}`:`<span style="color:var(--bad)">${t.notReceived}</span>`}</p>
-    <div class="big"><div class="big-num" style="color:${pctColor(ty.pct)}">${ty.pct==null?"–":ty.pct+"%"}</div><div class="big-lbl">${t.complete}<small>${ty.issue} ${t.issuesN}</small></div></div>
+    <div class="big"><div class="big-num" style="color:${gColor(ty.avg)}">${fmt(ty.avg)}</div><div class="big-lbl">${t.avg}<small>${ty.issues} ${t.issuesN}</small></div></div>
     <div class="hn" style="margin-top:10px">${HANDOFF.filter(f=>d.hand&&d.hand[f.k]).map(f=>`<div class="hn-row"><b>${f[lang]}</b><span>${esc(d.hand[f.k])}</span></div>`).join("")}</div>
-    ${DEPTS.map(dp=>{ const s=(d.depts||{})[dp.k]; if(!s||s.skip) return ""; const p=ty.per[dp.k];
-      return `<div class="det-dept"><h3>${esc(dp[lang])} <span style="color:${pctColor(p.pct)};font-size:16px">${p.pct==null?"":p.pct+"%"}</span></h3>
+    ${DEPTS.map(dp=>{ const s=(d.depts||{})[dp.k]; if(!s||s.skip) return ""; const fl=dp.checks.filter(c=>(s.flags||{})[c]);
+      return `<div class="det-dept"><h3>${esc(dp[lang])} <span class="score-pill" style="background:${gColor(s.score)}">${s.score||"–"}</span></h3>
         ${(dp.temps||[]).filter(k=>s.temps&&s.temps[k]!==undefined&&s.temps[k]!=="").map(k=>`<div class="det-c"><span class="mark" style="background:${TEMPS[k].ok(+s.temps[k])?"var(--ok)":"var(--bad)"}">${esc(s.temps[k])}°F</span><span>${esc(TEMPS[k][lang])} (${esc(TEMPS[k].rule)})</span></div>`).join("")}
-        ${dp.checks.map(c=>`<div class="det-c">${mk((s.checks||{})[c])}<span>${esc(CHECKS[c][lang])}${s.notes&&s.notes[c]?`<em>${esc(s.notes[c])}</em>`:""}</span></div>`).join("")}
+        ${fl.length?fl.map(c=>`<div class="det-c"><span class="mark" style="background:var(--bad)">${t.issue}</span><span>${esc(CHECKS[c][lang])}${s.notes&&s.notes[c]?`<em>${esc(s.notes[c])}</em>`:""}</span></div>`).join(""):`<p class="empty" style="margin:4px 0 0">${t.noIssues}</p>`}
         ${DFIELDS.filter(f=>s.f&&s.f[f.k]).map(f=>`<div class="hn-row" style="margin-top:6px"><b style="${f.cls==="issues"?"color:var(--bad)":f.cls==="wins"?"color:var(--win)":""}">${esc(f[lang])}</b><span>${esc(s.f[f.k])}</span></div>`).join("")}
         ${(s.photos||[]).length?`<div class="ph-row" style="margin-top:8px">${s.photos.map(p=>`<div class="ph"><a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="" loading="lazy"></a></div>`).join("")}</div>`:""}</div>`; }).join("")}
     ${Object.keys(LOGS).map(lg=>(d.logs||{})[lg]&&d.logs[lg].length?`<div class="det-dept"><h3>${esc(LOGS[lg][lang])}</h3>${roLog(lg,d.logs[lg])}</div>`:"").join("")}
