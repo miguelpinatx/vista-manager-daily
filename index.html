@@ -119,6 +119,22 @@ input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--fg);backg
 .cnote{margin-top:6px}
 .chk.issue .cnote textarea{border-color:var(--bad)}
 .need{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:5px}
+.howto{padding:0;overflow:hidden;background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.howto > summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.howto > summary::-webkit-details-marker{display:none}
+.howto > summary h2{flex:1;font-size:20px}
+.howto[open] .chev{transform:rotate(180deg)}
+.howto ol{margin:0;padding:0 16px 0 36px;display:grid;gap:7px;font-size:14.5px}
+.howto .coachway{margin:12px 16px 16px;padding:10px 12px;border-radius:9px;background:var(--surface);font-size:14px;font-weight:500}
+.guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.guide > summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:600;font-size:14px;color:var(--accent)}
+.guide > summary::-webkit-details-marker{display:none}
+.g-item{padding:9px 12px;border-top:1px solid var(--line);font-size:13.5px}
+.g-item b{display:block;font-size:14px}
+.g-item p{margin:3px 0 0;color:var(--fg)}
+.g-item p span{font-weight:600;color:var(--muted)}
+.coachtip{font-size:12.5px;color:var(--muted);background:var(--sunk);border-radius:7px;padding:6px 9px;margin-bottom:6px}
+.saved{font-size:12.5px;color:var(--ok);margin:4px 0 0}
 .scorebar{display:grid;grid-template-columns:repeat(5,1fr) 1.3fr;gap:6px}
 .sbtn{height:46px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-family:var(--display);font-weight:700;font-size:20px}
 .sbtn.skipb{font-family:var(--body);font-size:13.5px}
@@ -276,7 +292,7 @@ input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--fg);backg
     <div id="shift-body" hidden>
       <section class="card handin" id="handin"></section>
       <div id="already" hidden></div>
-      <h2 class="section-title" id="l-walk">Department walkthrough</h2><p id="l-walk-sub"></p>
+      <h2 class="section-title" id="l-walk">Department walkthrough</h2><p id="l-walk-sub"></p><p class="saved" id="saved" hidden></p>
       <div id="depts"></div>
       <h2 class="section-title" id="l-logs">Shift logs</h2><p id="l-logs-sub"></p>
       <section class="card log" id="log-vendors"></section>
@@ -324,11 +340,11 @@ const photoUrl = p => sb ? sb.storage.from(CONFIG.BUCKET).getPublicUrl(p).data.p
 /* What to look for. Each department uses a set of these. */
 const CHECKS = {
   hyg:{en:"Hygiene",es:"Higiene",den:"Hairnets, gloves, handwashing, clean uniforms, no jewelry, no eating in prep areas",des:"Redes, guantes, lavado de manos, uniformes limpios, sin joyería, sin comer en áreas de preparación"},
-  look:{en:"Appearance",es:"Presentación",den:"Clean uniform, name tag, neat appearance",des:"Uniforme limpio, gafete, buena presentación"},
+  look:{en:"Uniform & dress code",es:"Uniforme y código de vestimenta",den:"Clean uniform, name tag on, groomed and ready for customers",des:"Uniforme limpio, gafete puesto, arreglado y listo para atender"},
   clean:{en:"Cleanliness",es:"Limpieza",den:"Counters, floors, equipment and work area clean",des:"Mostradores, pisos, equipo y área de trabajo limpios"},
   staff:{en:"Attendance & staffing",es:"Asistencia y personal",den:"Everyone scheduled is here and on time, no gaps in coverage",des:"Todos los programados llegaron a tiempo, sin huecos en la cobertura"},
   phone:{en:"Phone use",es:"Uso de celular",den:"No personal phones on the floor or in prep areas",des:"Sin celulares personales en piso ni en áreas de preparación"},
-  service:{en:"Customer service",es:"Servicio al cliente",den:"Greeting customers, The Vista Way, no customer left waiting",des:"Saludan al cliente, The Vista Way, ningún cliente esperando"},
+  service:{en:"Customer service & phone use",es:"Servicio al cliente y uso de celular",den:"Greeting customers, The Vista Way, no customer left waiting, no personal phones on the floor",des:"Saludan al cliente, The Vista Way, ningún cliente esperando, sin celulares personales en piso"},
   prod:{en:"Production",es:"Producción",den:"Sets built to par for this time of day, nothing over-produced",des:"Producción al par para esta hora, nada de sobreproducción"},
   label:{en:"Labels, dates & rotation",es:"Etiquetas, fechas y rotación",den:"Product labeled, dated and rotated FIFO",des:"Producto etiquetado, fechado y rotado PEPS (FIFO)"},
   waste:{en:"Waste",es:"Merma",den:"Expired or damaged product pulled and scanned, logged below",des:"Producto vencido o dañado retirado y escaneado, anotado abajo"},
@@ -353,15 +369,43 @@ Object.assign(CHECKS,{
   orders:{en:"Orders & out-of-stocks",es:"Pedidos y faltantes",den:"Orders placed on time, no empty spots",des:"Pedidos a tiempo, sin huecos"},
   temp:{en:"Temperatures",es:"Temperaturas",den:"Cases and coolers in range",des:"Vitrinas y refrigeradores en rango"}
 });
-const FOOD = ["hyg","clean","staff","phone","service","prod","label","waste","equip"];
+const GUIDE = {
+  hyg:{good:["Hairnets and beard nets on, gloves changed between tasks, hands washed, no jewelry","Redes puestas, guantes cambiados entre tareas, manos lavadas, sin joyería"],coach:["Show the standard, fix it on the spot, and explain why: food safety protects our customers and our team.","Muestra el estándar, corrígelo en el momento y explica por qué: la inocuidad protege a clientes y equipo."]},
+  look:{good:["Clean Vista uniform, name tag visible, closed-toe shoes, neat and groomed","Uniforme Vista limpio, gafete visible, zapato cerrado, arreglado"],coach:["Speak privately, never in front of customers. Explain the standard and offer a spare shirt or apron if one is available.","Habla en privado, nunca frente a clientes. Explica el estándar y ofrece una playera o mandil si hay."]},
+  clean:{good:["Counters, floors and equipment clean, clean-as-you-go, no clutter","Mostradores, pisos y equipo limpios, limpiar al momento, sin desorden"],coach:["Point to one specific spot, set a time to have it done, then come back and check it.","Señala un lugar específico, pon una hora para terminarlo y regresa a revisarlo."]},
+  staff:{good:["Everyone scheduled is here, on time, and in the right station","Todos los programados llegaron a tiempo y están en su estación"],coach:["Write who was late or missing in the handoff. Move people to cover the gap and tell the next manager.","Anota quién llegó tarde o faltó en la entrega. Mueve gente para cubrir y avisa al siguiente gerente."]},
+  service:{good:["Every customer greeted, The Vista Way in action, no phones out, nobody waiting","Cada cliente saludado, The Vista Way en acción, sin celulares, nadie esperando"],coach:["Model it: greet a customer in front of the employee. Phones go away during the shift; remind them once, then write it down.","Pon el ejemplo: saluda a un cliente frente al empleado. El celular se guarda en turno; recuérdalo una vez y luego anótalo."]},
+  prod:{good:["Sets built to par for this time of day, hot items fresh, nothing over-produced","Producción al par para esta hora, productos frescos, sin sobreproducción"],coach:["Compare what's out to the production guide. Adjust the next batch and note it so the next shift knows.","Compara lo que hay con la guía de producción. Ajusta la siguiente tanda y anótalo para el siguiente turno."]},
+  label:{good:["Everything labeled with item and date, oldest in front (FIFO)","Todo etiquetado con producto y fecha, lo más viejo al frente (PEPS)"],coach:["Pull anything unlabeled and walk the employee through the label and rotation steps.","Retira lo que no tenga etiqueta y repasa con el empleado cómo etiquetar y rotar."]},
+  waste:{good:["Expired or damaged product pulled and scanned today, nothing hiding in the back","Producto vencido o dañado retirado y escaneado hoy, nada escondido atrás"],coach:["If waste is high, find out why (over-ordering, over-producing, slow item) and log it in Excessive waste.","Si hay mucha merma, averigua por qué (pedir de más, producir de más, producto lento) y anótalo en Merma excesiva."]},
+  stock:{good:["Shelves full and faced, no holes, displays set and signed","Anaqueles llenos y frenteados, sin huecos, exhibiciones listas y señalizadas"],coach:["Walk one aisle together and set the standard. Assign the rest with a time to finish.","Recorran un pasillo juntos para marcar el estándar. Asigna el resto con hora para terminar."]},
+  dates:{good:["No expired product on the shelf or in the coolers","Sin producto vencido en anaquel ni en refrigeradores"],coach:["Pull it now, scan it, and show how to check dates while facing.","Retíralo ahora, escanéalo y enseña a revisar fechas mientras frentean."]},
+  prices:{good:["Every item has the right shelf tag, sale signs match the ad","Cada producto con su etiqueta correcta, ofertas iguales al anuncio"],coach:["Write down the items with wrong or missing tags and send them to Pricing.","Anota los productos con etiqueta equivocada o faltante y mándalos a Precios."]},
+  fresh:{good:["Product culled, fresh and full; nothing bruised or wilted on display","Producto seleccionado, fresco y lleno; nada golpeado ni marchito"],coach:["Cull together for a few minutes so they see what to pull and what can stay.","Seleccionen juntos unos minutos para que vean qué se retira y qué se queda."]},
+  lanes:{good:["Enough registers open, no more than 3 customers in line","Suficientes cajas abiertas, no más de 3 clientes en fila"],coach:["Open another lane or call for backup before lines build. Recognize cashiers who move lines fast.","Abre otra caja o pide apoyo antes de que crezca la fila. Reconoce a los cajeros rápidos."]},
+  tills:{good:["Tills ready, change available, lanes clean, bags stocked","Cajas listas, cambio disponible, carriles limpios, bolsas surtidas"],coach:["Check one lane with the cashier and show the start-of-shift setup.","Revisa una caja con el cajero y enséñale cómo dejarla lista al iniciar."]},
+  cash:{good:["Safe count, deposits and change orders done on time","Conteo de caja fuerte, depósitos y cambio a tiempo"],coach:["Anything late or off goes in the handoff with the amount and who is following up.","Lo que esté tarde o no cuadre va en la entrega con el monto y quién da seguimiento."]},
+  paper:{good:["Logs, invoices and reports filled in and filed","Bitácoras, facturas y reportes llenos y archivados"],coach:["Say exactly which log is missing and when it needs to be done.","Di exactamente qué bitácora falta y para cuándo."]},
+  tags:{good:["Price changes done, sale tags up on time and down when the sale ends","Cambios de precio hechos, ofertas puestas a tiempo y quitadas al terminar"],coach:["Spot-check five items against the system and note what didn't match.","Revisa cinco productos contra el sistema y anota lo que no coincide."]},
+  arrange:{good:["Flowers fresh, water changed, buckets and displays full","Flores frescas, agua cambiada, cubetas y exhibición llenas"],coach:["Pull tired flowers and show how to refresh a display.","Retira flores marchitas y enseña cómo renovar la exhibición."]},
+  orders:{good:["Orders placed on time, no empty spots from missed orders","Pedidos a tiempo, sin huecos por pedidos olvidados"],coach:["Log shorts or missed items in Orders & receiving so the office sees them.","Anota faltantes o pedidos olvidados en Pedidos y recepción para que la oficina los vea."]},
+  temp:{good:["Every case and cooler in range when you check","Cada vitrina y refrigerador en rango al revisar"],coach:["Move product if needed, call in the repair, and write who you called.","Mueve el producto si hace falta, reporta la reparación y anota a quién llamaste."]},
+  equip:{good:["Equipment clean and working, repairs reported","Equipo limpio y funcionando, reparaciones reportadas"],coach:["Write what's broken, who you called and when they're coming.","Anota qué está descompuesto, a quién llamaste y cuándo vienen."]},
+  restrooms:{good:["Clean, stocked with soap and paper, no odor","Limpios, con jabón y papel, sin olor"],coach:["Assign a check time and have them sign the restroom log.","Asigna una hora de revisión y que firmen la bitácora del baño."]},
+  entrance:{good:["Entrance clean, carts collected, parking lot clear of trash","Entrada limpia, carritos recogidos, estacionamiento sin basura"],coach:["The entrance is the first thing customers see. Assign it at the start of the shift.","La entrada es lo primero que ve el cliente. Asígnala al inicio del turno."]},
+  backroom:{good:["Organized, nothing on the floor, aisles and doors clear","Organizada, nada en el piso, pasillos y puertas libres"],coach:["Pick one area to fix today and note it as the improvement task.","Elige un área para arreglar hoy y anótala como tarea de mejora."]},
+  safety:{good:["Walkways clear, no wet floors, exits and extinguishers unblocked","Pasillos libres, sin pisos mojados, salidas y extintores despejados"],coach:["Fix safety issues right away, then explain the risk to the team.","Corrige los problemas de seguridad de inmediato y explica el riesgo al equipo."]},
+  breakroom:{good:["Clean, personal items put away, no food left out","Limpio, artículos personales guardados, sin comida afuera"],coach:["Remind the team at the huddle and check again later in the shift.","Recuérdalo en la junta y vuelve a revisar más tarde."]}
+};
+const FOOD = ["hyg","clean","staff","service","prod","label","waste","equip"];
 const DEPTS = [
-  {k:"front",en:"Front End (Cashiers)",es:"Cajas (Cajeros)",checks:["look","clean","staff","phone","service","lanes","tills"]},
-  {k:"office",en:"Head Cashier & Office",es:"Cajero Principal y Oficina",checks:["staff","phone","service","cash","paper"]},
+  {k:"front",en:"Front End (Cashiers)",es:"Cajas (Cajeros)",checks:["look","clean","staff","service","lanes","tills"]},
+  {k:"office",en:"Head Cashier & Office",es:"Cajero Principal y Oficina",checks:["staff","service","cash","paper"]},
   {k:"pricing",en:"Pricing",es:"Precios",checks:["tags","prices","paper","staff"]},
-  {k:"grocery",en:"Grocery & Stockers",es:"Abarrotes y Surtidores",checks:["look","clean","staff","phone","service","stock","dates","prices","orders"]},
+  {k:"grocery",en:"Grocery & Stockers",es:"Abarrotes y Surtidores",checks:["look","clean","staff","service","stock","dates","prices","orders"]},
   {k:"dairy",en:"Dairy",es:"Lácteos",checks:["clean","stock","dates","prices","orders","waste","temp"],temps:["cooler"]},
   {k:"frozen",en:"Frozen",es:"Congelados",checks:["clean","stock","dates","prices","orders","temp"],temps:["freezer"]},
-  {k:"produce",en:"Produce",es:"Frutas y Verduras",checks:["hyg","clean","staff","phone","service","fresh","stock","waste","orders"]},
+  {k:"produce",en:"Produce",es:"Frutas y Verduras",checks:["hyg","clean","staff","service","fresh","stock","waste","orders"]},
   {k:"floral",en:"Floral",es:"Florería",checks:["clean","arrange","stock","prices","waste"]},
   {k:"meat",en:"Meat Market",es:"Carnicería",sub_en:"Meat and chicken",sub_es:"Carne y pollo",checks:[...FOOD,"temp"],temps:["meatcase"]},
   {k:"lunch",en:"Lunch Meats & Cheese",es:"Carnes Frías y Quesos",checks:["clean","stock","dates","prices","waste","temp"],temps:["case"]},
@@ -389,7 +433,7 @@ const TEMPS = {
 };
 const DFIELDS = [
   {k:"needs",en:"Needs",es:"Necesidades",ph_en:"Supplies, equipment, people, repairs",ph_es:"Insumos, equipo, personal, reparaciones"},
-  {k:"task",en:"Improvement task worked on today",es:"Tarea de mejora trabajada hoy",ph_en:"What you worked on with this team today",ph_es:"Lo que trabajaste hoy con este equipo"},
+  {k:"task",en:"Coaching & improvement",es:"Coaching y mejora",ph_en:"Who you coached, on what, and how it went",ph_es:"A quién diste coaching, sobre qué y cómo resultó"},
   {k:"issues",en:"Issues",es:"Problemas",ph_en:"Anything that went wrong or needs attention",ph_es:"Lo que salió mal o necesita atención",cls:"issues"},
   {k:"wins",en:"Wins",es:"Logros",ph_en:"What went well, who did a great job",ph_es:"Lo que salió bien, quién hizo un gran trabajo",cls:"wins"}
 ];
@@ -446,8 +490,8 @@ const T = {
     from:"Desde",to:"Hasta",run:"Ver reporte",csv:"Descargar CSV",wNone:"No hay merma registrada para esta tienda, departamento y fechas.",wTotal:"Entradas de merma",wItems:"Productos",wTags:"Etiquetas retiradas",wDepts:"Departamentos",wTop:"Razones principales",copyDept:"Copiar para el departamento",byShift:"por",tagRemoved:"Etiqueta retirada"}
 };
 
-Object.assign(T.en,{walkSub:"Score each department 1–5. Tap only what needs attention and write what you saw. Photos optional.",score:"Department score",skipBtn:"Skip",skipped:"Skipped",lookFor:"Tap anything that needs attention",issueNote:"What did you see? What was done?",noIssues:"No issues reported",scaleTitle:"Scoring scale",needScore:(n,d)=>`${n} department${n===1?"":"s"} still need a score or Skip${d?` (${d})`:""}.`,needNotes:"Write a note for every issue you tapped.",lowNeedsWhy:"Score 1–2: tap the issue or describe it in Issues.",avg:"Store score",avgSub:"Average of department scores",issuesN:"issues"});
-Object.assign(T.es,{walkSub:"Califica cada departamento del 1 al 5. Toca solo lo que necesita atención y escribe lo que viste. Fotos opcionales.",score:"Calificación del departamento",skipBtn:"Omitir",skipped:"Omitido",lookFor:"Toca lo que necesita atención",issueNote:"¿Qué viste? ¿Qué se hizo?",noIssues:"Sin problemas reportados",scaleTitle:"Escala de calificación",needScore:(n,d)=>`Faltan ${n} departamento${n===1?"":"s"} por calificar u omitir${d?` (${d})`:""}.`,needNotes:"Escribe una nota para cada problema que tocaste.",lowNeedsWhy:"Calificación 1–2: toca el problema o descríbelo en Problemas.",avg:"Calificación de la tienda",avgSub:"Promedio de los departamentos",issuesN:"problemas"});
+Object.assign(T.en,{guideTitle:"How to do your walk",guideSteps:["Read the handoff from the last shift and tap Mark received.","Walk the store. Open each department as you reach it. Everything saves on this device, so you can fill it in as you go or after your walk.","Score the department 1–5. Tap only what needs attention, then write what you saw and what you did or coached.","Use the coaching guide in each department: what good looks like, and how to coach it.","Log vendor visits, orders and deliveries, and any excessive waste when they happen.","Before you leave, write the handoff and tap Submit shift."],coachWay:"Coach The Vista Way: Teach → Model → Observe → Coach → Recognize. Fix it on the spot, explain why, and recognize good work in front of the team.",guideBtn:"Coaching guide",good:"Good looks like",coachH:"How to coach",savedAt:t=>`Saved on this device at ${t}. You can come back and finish before submitting.`,walkSub:"Score each department 1–5. Tap only what needs attention and write what you saw. Photos optional.",score:"Department score",skipBtn:"Skip",skipped:"Skipped",lookFor:"Tap anything that needs attention",issueNote:"What did you see? What was done?",noIssues:"No issues reported",scaleTitle:"Scoring scale",needScore:(n,d)=>`${n} department${n===1?"":"s"} still need a score or Skip${d?` (${d})`:""}.`,needNotes:"Write a note for every issue you tapped.",lowNeedsWhy:"Score 1–2: tap the issue or describe it in Issues.",avg:"Store score",avgSub:"Average of department scores",issuesN:"issues"});
+Object.assign(T.es,{guideTitle:"Cómo hacer tu recorrido",guideSteps:["Lee la entrega del turno anterior y toca Marcar recibido.","Recorre la tienda. Abre cada departamento al llegar. Todo se guarda en este dispositivo, así que puedes llenarlo sobre la marcha o al terminar.","Califica el departamento del 1 al 5. Toca solo lo que necesita atención y escribe lo que viste y lo que hiciste o enseñaste.","Usa la guía de coaching de cada departamento: cómo se ve bien y cómo dar coaching.","Anota visitas de proveedores, pedidos y entregas, y merma excesiva cuando pasen.","Antes de irte, escribe la entrega y toca Enviar turno."],coachWay:"Coaching al estilo Vista: Enseña → Modela → Observa → Corrige → Reconoce. Corrige en el momento, explica por qué y reconoce el buen trabajo frente al equipo.",guideBtn:"Guía de coaching",good:"Cómo se ve bien",coachH:"Cómo dar coaching",savedAt:t=>`Guardado en este dispositivo a las ${t}. Puedes regresar y terminar antes de enviar.`,walkSub:"Califica cada departamento del 1 al 5. Toca solo lo que necesita atención y escribe lo que viste. Fotos opcionales.",score:"Calificación del departamento",skipBtn:"Omitir",skipped:"Omitido",lookFor:"Toca lo que necesita atención",issueNote:"¿Qué viste? ¿Qué se hizo?",noIssues:"Sin problemas reportados",scaleTitle:"Escala de calificación",needScore:(n,d)=>`Faltan ${n} departamento${n===1?"":"s"} por calificar u omitir${d?` (${d})`:""}.`,needNotes:"Escribe una nota para cada problema que tocaste.",lowNeedsWhy:"Calificación 1–2: toca el problema o descríbelo en Problemas.",avg:"Calificación de la tienda",avgSub:"Promedio de los departamentos",issuesN:"problemas"});
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dstr = d => new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -473,7 +517,7 @@ function loadDraft(){
   st=blank(); const d=ls.get(draftKey()); if(d){ try{ st=Object.assign(blank(),JSON.parse(d)); st.logs=Object.assign({vendors:[],orders:[],waste:[]},st.logs||{}); }catch(e){} }
   if(!d){ let skips=[]; try{ skips=JSON.parse(ls.get("dmc-skip:"+ctx.store)||"[]"); }catch(e){} skips.forEach(k=>{ dstate(st,k).skip=true; }); }
 }
-let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>ls.set(draftKey(),JSON.stringify(st)),250); }
+let saveT; function saveDraft(){ clearTimeout(saveT); saveT=setTimeout(()=>{ ls.set(draftKey(),JSON.stringify(st)); const el=$("saved"); if(el){ el.hidden=false; el.textContent=T[lang].savedAt(new Date().toLocaleTimeString(lang==="es"?"es-MX":"en-US",{hour:"numeric",minute:"2-digit"})); } },250); }
 const V = () => curRec ? curRec.data : st;
 const RO = () => !!curRec;
 
@@ -564,7 +608,7 @@ const chevron = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="curre
 let openDepts = new Set();
 function renderDepts(){
   const t=T[lang], v=V(), ro=RO(), dis=ro?"disabled":"";
-  $("depts").innerHTML=`<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:600;color:var(--accent);list-style:none">${t.scaleTitle} ▾</summary><div style="display:grid;gap:6px;margin-top:10px">${SCALE.map((x,i)=>`<div style="display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:13.5px"><span class="mark" style="background:${gColor(i+1)};font-size:15px;padding:4px 0">${i+1}</span><span><b>${esc(x[lang][0])}</b> — ${esc(x[lang][1])}</span></div>`).join("")}</div></details>`
+  $("depts").innerHTML=`${ro?"":`<details class="card howto" id="howto" ${ls.get("dmc-howto-seen")?"":"open"}><summary><h2>${t.guideTitle}</h2>${chevron}</summary><ol>${t.guideSteps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><p class="coachway">${esc(t.coachWay)}</p></details>`}<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:600;color:var(--accent);list-style:none">${t.scaleTitle} ▾</summary><div style="display:grid;gap:6px;margin-top:10px">${SCALE.map((x,i)=>`<div style="display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:13.5px"><span class="mark" style="background:${gColor(i+1)};font-size:15px;padding:4px 0">${i+1}</span><span><b>${esc(x[lang][0])}</b> — ${esc(x[lang][1])}</span></div>`).join("")}</div></details>`
   + DEPTS.map(dp=>{
     const s=(v.depts||{})[dp.k]||{}; const sub=dp["sub_"+lang];
     return `<details class="card dept ${s.skip?"skipped":""}" id="dp-${dp.k}" ${openDepts.has(dp.k)?"open":""}>
@@ -575,9 +619,10 @@ function renderDepts(){
         <div class="need" id="lw-${dp.k}" hidden>${t.lowNeedsWhy}</div>
         <div id="db-${dp.k}" ${s.skip?"hidden":""}>
         ${dp.temps?`<div class="temps">${dp.temps.map(k=>{const tp=TEMPS[k]; return `<div class="temp" id="tw-${dp.k}-${k}"><label for="tp-${dp.k}-${k}">${esc(tp[lang])}</label><small>${esc(lang==="es"&&tp.rules?tp.rules:tp.rule)}</small><div class="in"><input type="number" inputmode="decimal" step="0.1" id="tp-${dp.k}-${k}" value="${esc((s.temps||{})[k]??"")}" ${dis}><span class="unit">°F</span></div><div class="flagt" id="tf-${dp.k}-${k}" hidden>${t.outRange}</div></div>`;}).join("")}</div>`:""}
+        ${ro?"":`<details class="guide"><summary>${t.guideBtn} ▾</summary>${dp.checks.map(c=>{ const g=GUIDE[c]; return g?`<div class="g-item"><b>${esc(CHECKS[c][lang])}</b><p><span>${t.good}:</span> ${esc(g.good[lang==="es"?1:0])}</p><p><span>${t.coachH}:</span> ${esc(g.coach[lang==="es"?1:0])}</p></div>`:""; }).join("")}</details>`}
         <span class="label" style="margin-top:12px">${ro?t.issue:t.lookFor}</span>
         <div class="flags">${dp.checks.map(c=>`<button class="fchip" data-fd="${dp.k}" data-fc="${c}" aria-pressed="false" title="${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}" ${dis}>${esc(CHECKS[c][lang])}</button>`).join("")}</div>
-        <div id="fn-${dp.k}">${dp.checks.map(c=>`<div class="cnote" id="cw-${dp.k}-${c}" hidden><label class="label" for="cn-${dp.k}-${c}" style="color:var(--bad);margin-top:8px">${esc(CHECKS[c][lang])} — <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}</span></label><textarea id="cn-${dp.k}-${c}" rows="2" placeholder="${t.issueNote}" ${dis}>${esc((s.notes||{})[c]||"")}</textarea><div class="need" id="nr-${dp.k}-${c}" hidden>${t.needNotes}</div></div>`).join("")}</div>
+        <div id="fn-${dp.k}">${dp.checks.map(c=>`<div class="cnote" id="cw-${dp.k}-${c}" hidden><label class="label" for="cn-${dp.k}-${c}" style="color:var(--bad);margin-top:8px">${esc(CHECKS[c][lang])} — <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">${esc(lang==="es"?CHECKS[c].des:CHECKS[c].den)}</span></label>${!ro&&GUIDE[c]?`<div class="coachtip">${t.coachH}: ${esc(GUIDE[c].coach[lang==="es"?1:0])}</div>`:""}<textarea id="cn-${dp.k}-${c}" rows="2" placeholder="${t.issueNote}" ${dis}>${esc((s.notes||{})[c]||"")}</textarea><div class="need" id="nr-${dp.k}-${c}" hidden>${t.needNotes}</div></div>`).join("")}</div>
         <div class="dfields">${DFIELDS.map(f=>`<div><label class="label ${f.cls||""}" for="df-${dp.k}-${f.k}">${esc(f[lang])}</label><textarea id="df-${dp.k}-${f.k}" rows="2" placeholder="${esc(lang==="es"?f.ph_es:f.ph_en)}" ${dis}>${esc((s.f||{})[f.k]||"")}</textarea></div>`).join("")}</div>
         <div class="photos"><span class="label">${t.photos}</span><div class="ph-row" id="phr-${dp.k}"></div><input type="file" id="pf-${dp.k}" accept="image/*" multiple hidden><div class="ph-msg" id="phm-${dp.k}"></div></div>
         </div>
@@ -679,7 +724,7 @@ document.addEventListener("click",e=>{
   const al=e.target.closest("[data-addlog]"); if(al){ const lg=al.dataset.addlog; st.logs[lg].push(lg==="waste"?{unit:"units",at:new Date().toISOString()}:{at:new Date().toISOString()}); saveDraft(); renderLog(lg); refresh(); const n=st.logs[lg].length-1; const f=$(`lg-${lg}-${n}-${LOGS[lg].fields[0].k}`); if(f) f.focus(); return; }
   const rl=e.target.closest("[data-rmlog]"); if(rl){ const [lg,i]=rl.dataset.rmlog.split("|"); st.logs[lg].splice(+i,1); saveDraft(); renderLog(lg); refresh(); return; }
 });
-document.addEventListener("toggle",e=>{ const d=e.target; if(d.classList&&d.classList.contains("dept")){ const k=d.id.slice(3); if(d.open) openDepts.add(k); else openDepts.delete(k); } },true);
+document.addEventListener("toggle",e=>{ const d=e.target; if(d.id==="howto"&&!d.open) ls.set("dmc-howto-seen","1"); if(d.classList&&d.classList.contains("dept")){ const k=d.id.slice(3); if(d.open) openDepts.add(k); else openDepts.delete(k); } },true);
 document.addEventListener("change",e=>{
   const el=e.target, id=el.id||"";
   if(id.startsWith("pf-")&&el.files.length){ addPhotos(id.slice(3),[...el.files]); el.value=""; return; }
